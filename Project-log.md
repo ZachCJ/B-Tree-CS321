@@ -6,8 +6,8 @@
 `Zach Johnston`
 
 
-# Sprint 1 (November 3rd, Wednesday 2023 - November 19th, Friday 2023)
-1. Add starter files commit commit 73aad582a5929c2d4cbd2b3a1b440fe9f1295a33 `calebwells`
+# Sprint 1 (October 30th, Wednesday 2024 - November 8th, Friday 2024)
+1. Add starter files commit 73aad582a5929c2d4cbd2b3a1b440fe9f1295a33 `calebwells`
 2. Add/update Project-log.md and add .gitignore commit ba36bb6db3f58d8fb20f2049e682afe1cb156096 `calebwells`
 
 **Examples**
