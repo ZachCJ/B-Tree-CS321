@@ -1,0 +1,28 @@
+### Project Log
+## Team 5
+
+`Caleb Wells`
+`Cheikh Lame`
+`Zach Johnston`
+
+
+# Sprint 1 (November 3rd, Wednesday 2023 - November 19th, Friday 2023)
+1. Add starter files commit commit 73aad582a5929c2d4cbd2b3a1b440fe9f1295a33 `calebwells`
+2. Add/update Project-log.md and add .gitignore 
+
+**Examples**
+1. Closes #9 commit adbc94690fa5ecf2912a055f634a6e24b4da8fbe `(studentA)`
+4. Closes #10 commit 515746a2378c782496af8b1cee9bc6036b176603 `(studentB)`
+7. Closes #8 commit 3c94cdbf15eb4abccf951910163b574b77883bf8 `(studentC)`
+8. Create Project-log.md (this file!) commit 7ae23e9e2a9857a2f99e5091e137c8c440db9f8a `(studentA)`
+
+# Sprint 2 (November 21st, Sunday 2023 - November 27th, Saturday 2023)
+TBD
+# Sprint 3 (November 28th, Sunday 2023 - December 4th, Saturday 2023)
+TBD
+# Sprint 4 (December 5th, Sunday 2023 - December 12th, Sunday 2023)
+TBD
+
+
+
+
