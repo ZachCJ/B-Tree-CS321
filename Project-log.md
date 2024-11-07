@@ -8,7 +8,7 @@
 
 # Sprint 1 (November 3rd, Wednesday 2023 - November 19th, Friday 2023)
 1. Add starter files commit commit 73aad582a5929c2d4cbd2b3a1b440fe9f1295a33 `calebwells`
-2. Add/update Project-log.md and add .gitignore 
+2. Add/update Project-log.md and add .gitignore commit ba36bb6db3f58d8fb20f2049e682afe1cb156096 `calebwells`
 
 **Examples**
 1. Closes #9 commit adbc94690fa5ecf2912a055f634a6e24b4da8fbe `(studentA)`
