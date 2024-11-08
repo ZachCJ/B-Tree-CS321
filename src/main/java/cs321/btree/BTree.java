@@ -32,19 +32,14 @@ public class BTree implements BTreeInterface
     }
 
     /**
-     * Initializes and creates a BTree with a given degree and dataset
+     * Initializes an empty BTree with a set degree
      * 
-     * @param degree
-     *          - the degree or t of a BTree that determines how many keys can be stored
-     * @param data
-     *          - An array of TreeObjects to be store in the BTree
-     * @throws IllegalArguementException 
-     *          - is thrown in the case that degree given is not valid
-     * @throws NullPointerException
-     *          - is thrown in the case that data is null
+     * @param degree the degree or t of a BTree that determines how many keys can be stored 
+     * @throws IllegalArgumentException - is thrown in the case that degree given is not valid
      */
-    public BTree(int degree, TreeObject[] data) throws IllegalArgumentException, NullPointerException
-    {
+    public BTree(int degree) throws IllegalArgumentException
+    {   
+        this();
         if(degree >= MINIMAL_DEGREE) 
         {
             this.degree = degree;
@@ -53,6 +48,19 @@ public class BTree implements BTreeInterface
         {
             throw new IllegalArgumentException("degree is less than 2"); 
         }
+    }
+
+    /**
+     * Initializes and creates a BTree with a given degree and dataset
+     * 
+     * @param degree - the degree or t of a BTree that determines how many keys can be stored
+     * @param data - An array of TreeObjects to be store in the BTree
+     * @throws IllegalArguementException - is thrown in the case that degree given is not valid
+     * @throws NullPointerException - is thrown in the case that data is null
+     */
+    public BTree(int degree, TreeObject[] data) throws IllegalArgumentException, NullPointerException
+    {
+        this(degree);
         if( data != null) 
         {
             buildTree(data); //TODO: Create a method that builds the BTree off a TreeObject array.
