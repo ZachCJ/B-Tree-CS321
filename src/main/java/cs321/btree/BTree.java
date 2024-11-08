@@ -4,22 +4,63 @@ public class BTree implements BTreeInterface
 {
 
     private int degree;
-    private BTreeNode bTreeRoot; // ideally we would have a seperate class for the individual nodes. 
+    private BTreeNode bTreeRoot; // TODO: Create a BTreeNode class to simplify the implementation of the BTree
+    private int size;
+    private int height;
 
-    //////////////////////////
-    //      Defaults        //
-    //////////////////////////
+    final private int MINIMAL_DEGREE = 2;
 
-    final private int DEFAULT_DEGREE = 2;
-    final private BTreeNode DEFAULT_ROOT = null;
+    //////////////////////////////
+    //      Constructors        //
+    //////////////////////////////
 
     /**
-     * Constructor - Initializes a Btree using the 
-     *      defaults provided under the Defaults section.
+     * Initializes a Btree using default values
+     *      degree - MINIMAL_DEGREE will be the default
+     *      bTreeRoot - has a default of null
+     *      size = 0, as the tree is empty
+     *      height = -1, as the tree is empty
+     * 
+     * The BTree created will be empty.
      */
-    public BTree() {
-        degree = DEFAULT_DEGREE;
-        bTreeRoot = DEFAULT_ROOT;
+    public BTree() 
+    {
+        degree = MINIMAL_DEGREE;
+        bTreeRoot = null;
+        size = 0;
+        height = -1;
+    }
+
+    /**
+     * Initializes and creates a BTree with a given degree and dataset
+     * 
+     * @param degree
+     *          - the degree or t of a BTree that determines how many keys can be stored
+     * @param data
+     *          - An array of TreeObjects to be store in the BTree
+     * @throws IllegalArguementException 
+     *          - is thrown in the case that degree given is not valid
+     * @throws NullPointerException
+     *          - is thrown in the case that data is null
+     */
+    public BTree(int degree, TreeObject[] data) throws IllegalArgumentException, NullPointerException
+    {
+        if(degree >= MINIMAL_DEGREE) 
+        {
+            this.degree = degree;
+        } 
+        else
+        {
+            throw new IllegalArgumentException("degree is less than 2"); 
+        }
+        if( data != null) 
+        {
+            buildTree(data); //TODO: Create a method that builds the BTree off a TreeObject array.
+        } 
+        else 
+        {
+            throw new NullPointerException("data cannot be \"null\" ");
+        }
     }
 
 
