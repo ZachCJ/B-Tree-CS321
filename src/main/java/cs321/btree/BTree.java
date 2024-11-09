@@ -13,12 +13,16 @@ public class BTree implements BTreeInterface {
     private int t;
     private Node root;
     private long nextDiskAddress = 0;
+    private int degree;
+    private BTreeNode bTreeRoot; // TODO: Create a BTreeNode class to simplify the implementation of the BTree
+    private int size;
+    private int height;
 
     /**
      * Inner BTreeNode class
      */
     private class Node {
-        public long address;
+        private long address;
         int n;
         TreeObject[] keys;
         Node[] children;
@@ -162,12 +166,6 @@ public class BTree implements BTreeInterface {
         } 
     }
 
-
-    private int degree;
-    private BTreeNode bTreeRoot; // TODO: Create a BTreeNode class to simplify the implementation of the BTree
-    private int size;
-    private int height;
-
     private static final int MINIMAL_DEGREE = 2;
 
     //////////////////////////////
@@ -272,5 +270,40 @@ public class BTree implements BTreeInterface {
                 }
             }
         }
-     }
+    }
+
+    /**
+     * Writes the node to the disk
+     * @param x - the node to be written to the disk
+     */
+    private void diskWrite(Node x) throws IOException {
+        String filePath = getFilePathForNode(x);
+        try (RandomAccessFile file = new RandomAccessFile(filePath, "rw")) {
+            file.seek(x.address);  // Move to the node's address
+
+            // Write the number of keys
+            file.writeInt(x.n);
+
+            // Write each key (assuming TreeObject provides a method to get key bytes)
+            for (int i = 0; i < x.n; i++) {
+                file.write(x.keys[i].getKey().getBytes()); // Assuming getKey() returns a String
+            }
+
+            // Write whether the node is a leaf
+            file.writeBoolean(x.leaf);
+
+            // Write children addresses
+            for (int i = 0; i < x.n + 1; i++) {
+                if (x.children[i] != null) {
+                   
+                    file.writeLong(x.children[i].address);  // Write address of each child
+                } else {
+                    file.writeLong(0); // Use 0 for null children
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Error writing to disk: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
 }
