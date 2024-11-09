@@ -1,16 +1,24 @@
 package cs321.btree;
 
-public class BTree implements BTreeInterface
-{
+import java.io.IOException;
+import java.io.RandomAccessFile;
+
+/**
+ * BTree class that implements the BTreeInterface
+ * @author Zach Johnston
+ * @author Cheikh Lame
+ * @author caleb-wells
+ */
+public class BTree implements BTreeInterface {
     private int t;
     private Node root;
-
-   
+    private long nextDiskAddress = 0;
 
     /**
      * Inner BTreeNode class
      */
     private class Node {
+        public long address;
         int n;
         TreeObject[] keys;
         Node[] children;
@@ -18,8 +26,8 @@ public class BTree implements BTreeInterface
 
         Node(boolean leaf) {
             this.leaf = leaf;
-            this.keys = new TreeObject[2*t - 1]; //Max keys is 2t - 1
-            this.children = new Node[2*t]; //Max children is 2t
+            this.keys = new TreeObject[2*t - 1];    // Max keys is 2t - 1
+            this.children = new Node[2*t];          // Max children is 2t
             this.n = 0;
         }
 
@@ -36,20 +44,44 @@ public class BTree implements BTreeInterface
         }
     }
 
+    /**
+     * Returns the size of a node in bytes for calculating addresses.
+     */
+    private int getNodeSize() {
+        // Calculate node size based on number of keys and children
+        // Example: size in bytes of int (for n) + size of each key + children + boolean leaf
+
+        int keySize = 8 + 8;
+        int maxKeys = 2 * t - 1;
+        int childPointerSize = 8;   // Size of each child address as a long
+        int maxChildren = 2 * t;
+
+        return Integer.BYTES + (maxKeys * keySize) + (maxChildren * childPointerSize) + 1; // 1 byte for leaf
+    }
+
+    /**
+     * Allocates a new node with a unique address on disk.
+     * @param leaf indicates whether the node is a leaf
+     * @return the newly allocated node with an assigned address
+     */
     private Node allocateNode(boolean leaf) {
-        return new Node(leaf);
+        Node newNode = new Node(leaf);
+        newNode.address = nextDiskAddress;  // Assign the current free address
+        nextDiskAddress += getNodeSize();   // Move to the next address
+        return newNode;
     }
     
     /**
      * Inserts a new key into the B-tree.
      * @param k key to be inserted.
      */
-    public void insert(TreeObject k) throws IOException{
-        if(root.n == (2*t - 1)){
+    public void insert(TreeObject k) throws IOException {
+        if(root.n == (2*t - 1)) {
             splitRoot();
             int i = 0;
-            if(root.keys[0].compareTo(k) < 0)
-            i++;
+            if(root.keys[0].compareTo(k) < 0) {
+                i++;
+            }
             insertNonFull(root.children[i], k);
         } else {
             insertNonFull(root, k);
@@ -58,7 +90,7 @@ public class BTree implements BTreeInterface
 
     public void splitRoot() throws IOException{
         
-        Node s = allocateNode();
+        Node s = allocateNode(false);
 
         s.leaf = false;
 
@@ -69,25 +101,23 @@ public class BTree implements BTreeInterface
         splitChild(s, 0);
     }
 
-    public void splitChild(Node x, int i) throws IOException{
+    public void splitChild(Node x, int i) throws IOException {
         Node y = x.children[i];
 
         Node z = allocateNode(y.leaf);
-        z.n = t-1;
+        z.n = t - 1;
 
-        for(int j = 0; j < t - 2; j++){
-            z.keys[j] = y.keys[j+t];
+        if (t - 2 >= 0) {
+            System.arraycopy(y.keys, t, z.keys, 0, t - 2);
         }
 
-        if(!y.leaf){
-            for(int j = 0; j < t; j++){
-                z.children[j] = y.children[j+t];
-            }
+        if(!y.leaf && t >= 0) {
+            System.arraycopy(y.children, t, z.children, 0, t);
         }
 
         y.n = t-1;
 
-        for(int j = x.n - 1; j>=1; j--){
+        for (int j = x.n - 1; j>=1; j--){
             x.keys[j+1] = x.keys[j];
         }
 
@@ -96,7 +126,7 @@ public class BTree implements BTreeInterface
         x.n = x.n + 1;
     }
 
-    public void insertNonFull(Node x, TreeObject k) throws IOException{
+    public void insertNonFull(Node x, TreeObject k) throws IOException {
         int i = x.n - 1;
 
         if(x.leaf) {
@@ -111,7 +141,8 @@ public class BTree implements BTreeInterface
 
             diskWrite(x);
         } else {
-            while(i >= 0 && k.compareTo(x.keys[i] < 0)){
+            // noticed an error here, is this what you meant?
+            while(i >= 0 && k.compareTo(x.keys[i]) < 0){
                 i--;
             }
             i++;
@@ -137,7 +168,7 @@ public class BTree implements BTreeInterface
     private int size;
     private int height;
 
-    final private int MINIMAL_DEGREE = 2;
+    private static final int MINIMAL_DEGREE = 2;
 
     //////////////////////////////
     //      Constructors        //
@@ -149,7 +180,7 @@ public class BTree implements BTreeInterface
      *      bTreeRoot - has a default of null
      *      size = 0, as the tree is empty
      *      height = -1, as the tree is empty
-     * 
+     * <p>
      * The BTree created will be empty.
      */
     public BTree() 
@@ -180,11 +211,20 @@ public class BTree implements BTreeInterface
     }
 
     /**
+     * Generates a file path for a node based on its address.
+     * @param x the node for which to get the file path
+     * @return the file path as a string
+     */
+    private String getFilePathForNode(Node x) {
+        return "btree_nodes/node_" + x.address + ".dat";
+    }
+
+    /**
      * Initializes and creates a BTree with a given degree and dataset
      * 
      * @param degree - the degree or t of a BTree that determines how many keys can be stored
      * @param data - An array of TreeObjects to be store in the BTree
-     * @throws IllegalArguementException - is thrown in the case that degree given is not valid
+     * @throws IllegalArgumentException - is thrown in the case that degree given is not valid
      * @throws NullPointerException - is thrown in the case that data is null
      */
     public BTree(int degree, TreeObject[] data) throws IllegalArgumentException, NullPointerException
@@ -200,6 +240,37 @@ public class BTree implements BTreeInterface
         }
     }
 
+    //TODO: Implement the buildTree method
+    private void buildTree(TreeObject[] data) {
+        // Need to write
+    }
 
+    /**
+     * Reads the data from the TreeObject array on the disk and builds the BTree
+     * @param x - the TreeObject array to be read from the disk
+     */
+    private void diskRead(Node x) throws IOException {
+        String filePath = getFilePathForNode(x);
 
+        try (RandomAccessFile file = new RandomAccessFile(filePath, "r")) {
+            // Read the number of keys
+            x.n = file.readInt();
+
+            for (int i = 0; i < x.n; i++) {
+                byte[] keyBytes = new byte[TreeObject.getDiskSize()];
+                file.readFully(keyBytes);
+                String key = new String(keyBytes).trim();
+                long count = file.readLong();
+                x.keys[i] = new TreeObject(key, count);
+            }
+
+            // Read the children if the node is not a leaf
+            if (!x.leaf) {
+                for (int i = 0; i <= x.n; i++) {
+                    x.children[i] = new Node(false);
+                    diskRead(x.children[i]);
+                }
+            }
+        }
+     }
 }
