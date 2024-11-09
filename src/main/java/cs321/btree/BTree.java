@@ -1,6 +1,7 @@
 package cs321.btree;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.io.RandomAccessFile;
 
 /**
@@ -15,8 +16,42 @@ public class BTree implements BTreeInterface {
     private long nextDiskAddress = 0;
     private int degree;
     private BTreeNode bTreeRoot; // TODO: Create a BTreeNode class to simplify the implementation of the BTree
-    private int size;
-    private int height;
+    private int size = 0;
+    private int nodeCount = 0;
+    private int height = 0;
+
+    /**
+     * Returns the total number of keys in the BTree.
+     * @return the number of keys
+     */
+    @Override
+    public long getSize() {
+        return size;
+    }
+
+    /**
+     * Returns the degree of the BTree.
+     */
+    @Override
+    public int getDegree() {
+        return this.degree;
+    }
+
+    /**
+     * Returns the total number of nodes in the BTree.
+     */
+    @Override
+    public int getNumberOfNodes() {
+        return this.nodeCount;
+    }
+
+    /**
+     * Returns the height of the BTree.
+     */
+    @Override
+    public int getHeight() {
+        return this.height;
+    }
 
     /**
      * Inner BTreeNode class
@@ -72,6 +107,7 @@ public class BTree implements BTreeInterface {
         Node newNode = new Node(leaf);
         newNode.address = nextDiskAddress;  // Assign the current free address
         nextDiskAddress += getNodeSize();   // Move to the next address
+        nodeCount++;
         return newNode;
     }
     
@@ -82,6 +118,8 @@ public class BTree implements BTreeInterface {
     public void insert(TreeObject k) throws IOException {
         if(root.n == (2*t - 1)) {
             splitRoot();
+            height++;
+            nodeCount++;
             int i = 0;
             if(root.keys[0].compareTo(k) < 0) {
                 i++;
@@ -90,6 +128,53 @@ public class BTree implements BTreeInterface {
         } else {
             insertNonFull(root, k);
         }
+        size++;
+    }
+
+    /**
+     * Print out all objects in the given BTree in an inorder traversal to a file.
+     *
+     * @param out PrintWriter object representing output.
+     */
+    @Override
+    public void dumpToFile(PrintWriter out) throws IOException {
+
+    }
+
+    /**
+     * Dump out all objects in the given BTree in an inorder traversal to a table in the database.
+     * <p>
+     * If the database does not exist, then it is created and the table is added.
+     * <p>
+     * If the provided database already exists, then the table is added. If the table already exists,
+     * then the table is replaced.
+     *
+     * @param dbName    String referring to the name of the database.
+     * @param tableName String referring to the table of the database.
+     */
+    @Override
+    public void dumpToDatabase(String dbName, String tableName) throws IOException {
+
+    }
+
+    /**
+     * Searches for a sequence in the given BTree.
+     *
+     * @param key The key value to search for.
+     */
+    @Override
+    public TreeObject search(String key) throws IOException {
+        return null;
+    }
+
+    /**
+     * Deletes a key from the BTree. Not Implemented.
+     *
+     * @param key the key to be deleted
+     */
+    @Override
+    public void delete(String key) {
+
     }
 
     public void splitRoot() throws IOException{
@@ -187,6 +272,7 @@ public class BTree implements BTreeInterface {
         bTreeRoot = null;
         size = 0;
         height = -1;
+        this.nodeCount = 1;
     }
 
     /**
