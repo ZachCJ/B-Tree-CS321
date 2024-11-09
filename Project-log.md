@@ -9,6 +9,7 @@
 # Sprint 1 (October 30th, Wednesday 2024 - November 8th, Friday 2024)
 1. Add starter files commit 73aad582a5929c2d4cbd2b3a1b440fe9f1295a33 `calebwells`
 2. Add/update Project-log.md and add .gitignore commit ba36bb6db3f58d8fb20f2049e682afe1cb156096 `calebwells`
+3. Closes #3 commit 957b8c7c06ed83cf2d69458229d4c5e81e874d50 `Zach Johnston`
 
 **Examples**
 1. Closes #9 commit adbc94690fa5ecf2912a055f634a6e24b4da8fbe `(studentA)`
