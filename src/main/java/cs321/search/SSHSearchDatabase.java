@@ -62,7 +62,7 @@ public class SSHSearchDatabase
     /**
      * Searches the BTree database for a given key in the specified table.
      */
-    private static TreeObject searchDatabase(Connection connection, String tableName, String key) throws SQLException {
+    public static TreeObject searchDatabase(Connection connection, String tableName, String key) throws SQLException {
         String query = "SELECT * FROM " + tableName + " WHERE key = ?";
 
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
