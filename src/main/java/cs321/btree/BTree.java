@@ -15,7 +15,7 @@ public class BTree implements BTreeInterface {
     private Node root;
     private long nextDiskAddress = 0;
     private int degree;
-    private BTreeNode bTreeRoot; // TODO: Create a BTreeNode class to simplify the implementation of the BTree
+    //private BTreeNode bTreeRoot; // TODO: Create a BTreeNode class to simplify the implementation of the BTree
     private int size = 0;
     private int nodeCount = 0;
     private int height = 0;
@@ -68,6 +68,11 @@ public class BTree implements BTreeInterface {
             this.keys = new TreeObject[2*t - 1];    // Max keys is 2t - 1
             this.children = new Node[2*t];          // Max children is 2t
             this.n = 0;
+        }
+
+        Node(TreeObject key) {
+            this(false);
+            keys[keys.length/2] = key;
         }
 
         void move() {
@@ -269,10 +274,11 @@ public class BTree implements BTreeInterface {
     public BTree() 
     {
         degree = MINIMAL_DEGREE;
-        bTreeRoot = null;
+        //bTreeRoot = null;
+        root = null;
         size = 0;
         height = -1;
-        this.nodeCount = 1;
+        nodeCount = 0;
     }
 
     /**
@@ -294,13 +300,20 @@ public class BTree implements BTreeInterface {
         }
     }
 
-    /**
-     * Generates a file path for a node based on its address.
-     * @param x the node for which to get the file path
-     * @return the file path as a string
-     */
-    private String getFilePathForNode(Node x) {
-        return "btree_nodes/node_" + x.address + ".dat";
+    public BTree(String filepathStr) {
+        this();
+        TreeObject newRoot = new TreeObject(filepathStr);
+        root = new Node(newRoot);
+        height = 0;
+        nodeCount = 1;
+    }
+
+    public BTree(int degree, String filepathStr) throws IllegalArgumentException{
+        this(degree);
+        TreeObject newRoot = new TreeObject(filepathStr);
+        root = new Node(newRoot);
+        height = 0;
+        nodeCount = 1;
     }
 
     /**
@@ -322,6 +335,15 @@ public class BTree implements BTreeInterface {
         {
             throw new NullPointerException("data cannot be \"null\" ");
         }
+    }
+
+    /**
+     * Generates a file path for a node based on its address.
+     * @param x the node for which to get the file path
+     * @return the file path as a string
+     */
+    private String getFilePathForNode(Node x) {
+        return "btree_nodes/node_" + x.address + ".dat";
     }
 
     //TODO: Implement the buildTree method
