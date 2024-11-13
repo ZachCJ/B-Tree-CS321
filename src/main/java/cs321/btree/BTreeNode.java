@@ -12,12 +12,9 @@ public class BTreeNode {
     //////////////////////////////
     
     //To simplify the other constructors
-    private BTreeNode() {
-        leaf = false; //Default
-    }
     
     public BTreeNode(int degree) {
-        this();
+        leaf = false; //Default
         this.degree = degree;
         keys = new TreeObject[(2 * degree) - 2];
         children = new BTreeNode[(2 * degree) - 1];
@@ -53,6 +50,64 @@ public class BTreeNode {
         }
     }
 
+    //////////////////////////
+    //      Get Methods     //
+    //////////////////////////
 
+    public TreeObject[] getKeys() {
+        return keys;
+    }
+
+    public TreeObject getKey(int index) {
+        return keys[index]; //TODO: validate param
+    }
+
+    public BTreeNode[] getChildren() {
+        return children;
+    }
+
+    public BTreeNode getChild(int index) {
+        return children[index]; //TODO: validate param
+    }
+
+    public boolean isLeaf() {
+        return leaf;
+    }
+
+    public int getDegree() {
+        return degree;
+    }
+
+    //////////////////////////
+    //      Set Methods     //
+    //////////////////////////
+
+    public TreeObject[] setKeys(TreeObject[] newKeys) {
+        TreeObject[] oldKeys = keys;
+
+        return oldKeys;
+    }
+
+    public TreeObject setKey(int index, TreeObject newKey) {
+        TreeObject oldKey = keys[index];
+
+        return oldKey;
+    }
+
+    public BTreeNode[] setChildren(BTreeNode[] newChildren) {
+        BTreeNode[] oldChildren = children;
+        
+        return oldChildren;
+    }
+
+    public BTreeNode setChild(int index, BTreeNode newChild) {
+        BTreeNode oldChild = children[index];
+
+        return oldChild;
+    }
+
+    public void changeLeafStatus() {
+        leaf = !leaf;
+    }
 
 }
