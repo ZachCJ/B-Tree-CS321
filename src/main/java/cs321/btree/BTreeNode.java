@@ -1,5 +1,7 @@
 package cs321.btree;
 
+import java.io.IOException;
+
 public class BTreeNode {
 
     private TreeObject[] keys;
@@ -58,8 +60,11 @@ public class BTreeNode {
         return keys;
     }
 
-    public TreeObject getKey(int index) {
-        return keys[index]; //TODO: validate param
+    public TreeObject getKey(int index) throws IllegalArgumentException{
+        if(index <= 0 || index > (2 * degree) - 2) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + ((2 * degree) - 1) +".");
+        }
+        return keys[index];
     }
 
     public BTreeNode[] getChildren() {
@@ -67,7 +72,10 @@ public class BTreeNode {
     }
 
     public BTreeNode getChild(int index) {
-        return children[index]; //TODO: validate param
+        if(index <= 0 || index > (2 * degree) - 1) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + (2 * degree) +".");
+        }
+        return children[index]; 
     }
 
     public boolean isLeaf() {
