@@ -1,7 +1,5 @@
 package cs321.btree;
 
-import java.io.IOException;
-
 public class BTreeNode {
 
     private TreeObject[] keys;
