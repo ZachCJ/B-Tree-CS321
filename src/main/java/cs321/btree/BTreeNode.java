@@ -11,8 +11,6 @@ public class BTreeNode {
     //      Constructors        //
     //////////////////////////////
     
-    //To simplify the other constructors
-    
     public BTreeNode(int degree) {
         leaf = false; //Default
         this.degree = degree;
@@ -41,7 +39,7 @@ public class BTreeNode {
     }
 
     public BTreeNode(int degree, TreeObject[] keys, BTreeNode[] children) throws BTreeException {
-        this(degree, keys); //Can't use two constructors in one
+        this(degree, keys); 
 
         if ( (2 * degree) <= children.length) {
             System.arraycopy(children, 0, this.children, 0, children.length);
