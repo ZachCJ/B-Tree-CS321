@@ -4,7 +4,7 @@ public class BTreeNode {
 
     private TreeObject[] keys;
     private BTreeNode[] children;
-    
+
     private boolean leaf; //internally maintained
     private final int degree;
     private final int maxKeys;
@@ -134,21 +134,6 @@ public class BTreeNode {
     }
 
     /**
-     * Tells whether children is all null
-     *      A helper method to maintaining the status of leaf
-     * 
-     * @return - true is children is all null, false if not.
-     */
-    private boolean isChildrenEmpty() {
-        for(int i = 0 ; i < maxChildren; i++) {
-            if(children[i] != null) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
      * Tells whether keys is all null
      * 
      * @return - true is keys is all null, false if not.
@@ -249,5 +234,24 @@ public class BTreeNode {
             leaf = false;
         }
         return oldChild;
+    }
+
+    //////////////////////////////
+    //      Helper Methods      //
+    //////////////////////////////
+
+    /**
+     * Tells whether children is all null
+     *      A helper method to maintaining the status of leaf
+     * 
+     * @return - true is children is all null, false if not.
+     */
+    private boolean isChildrenEmpty() {
+        for(int i = 0 ; i < maxChildren; i++) {
+            if(children[i] != null) {
+                return false;
+            }
+        }
+        return true;
     }
 }
