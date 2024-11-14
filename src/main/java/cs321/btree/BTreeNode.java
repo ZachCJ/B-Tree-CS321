@@ -4,8 +4,11 @@ public class BTreeNode {
 
     private TreeObject[] keys;
     private BTreeNode[] children;
-    private boolean leaf;
-    private int degree;
+    
+    private boolean leaf; //internally maintained
+    private final int degree;
+    private final int maxKeys;
+    private final int maxChildren;
 
     //////////////////////////////
     //      Constructors        //
@@ -14,14 +17,16 @@ public class BTreeNode {
     public BTreeNode(int degree) {
         leaf = false; //Default
         this.degree = degree;
-        keys = new TreeObject[(2 * degree) - 2];
-        children = new BTreeNode[(2 * degree) - 1];
+        maxKeys = (2 * degree) - 1;
+        maxChildren = (2 * degree);
+        keys = new TreeObject[maxKeys];
+        children = new BTreeNode[maxChildren];
     }
 
     public BTreeNode(int degree, TreeObject[] keys) throws BTreeException {
         this(degree);
 
-        if ( (2 * degree) - 1 <= keys.length) {
+        if ( maxKeys <= keys.length) {
             System.arraycopy(keys, 0, this.keys, 0, keys.length);
         } else {
             throw new BTreeException("Too many keys");
@@ -31,20 +36,32 @@ public class BTreeNode {
     public BTreeNode(int degree, BTreeNode[] children) throws BTreeException {
         this(degree);
 
-        if ( (2 * degree) <= children.length) {
+        if ( maxChildren <= children.length) {
             System.arraycopy(children, 0, this.children, 0, children.length);
         } else {
             throw new BTreeException("Too many children");
+        }
+
+        if(isChildrenEmpty()) {
+            leaf = true;
+        } else {
+            leaf = false;
         }
     }
 
     public BTreeNode(int degree, TreeObject[] keys, BTreeNode[] children) throws BTreeException {
         this(degree, keys); 
 
-        if ( (2 * degree) <= children.length) {
+        if ( maxChildren <= children.length) {
             System.arraycopy(children, 0, this.children, 0, children.length);
         } else {
             throw new BTreeException("Too many children");
+        }
+
+        if(isChildrenEmpty()) {
+            leaf = true;
+        } else {
+            leaf = false;
         }
     }
 
@@ -52,66 +69,185 @@ public class BTreeNode {
     //      Get Methods     //
     //////////////////////////
 
+    /**
+     * Gives the keys array for the node
+     * 
+     * @return - The key array
+     */
     public TreeObject[] getKeys() {
         return keys;
     }
 
+    /**
+     * Gives a target key for the index enterred
+     * 
+     * @param index - the index of the target key in the keys array
+     * @return - the key at the specified index, it can be null
+     * @throws IllegalArgumentException - thrown when the index is not in proper range
+     */
     public TreeObject getKey(int index) throws IllegalArgumentException{
-        if(index <= 0 || index > (2 * degree) - 2) {
-            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + ((2 * degree) - 1) +".");
+        if(index < 0 || index >= maxKeys) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + maxKeys +".");
         }
         return keys[index];
     }
 
+    /**
+     * Gives the children array
+     * 
+     * @return the children array
+     */
     public BTreeNode[] getChildren() {
         return children;
     }
 
-    public BTreeNode getChild(int index) {
-        if(index <= 0 || index > (2 * degree) - 1) {
-            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + (2 * degree) +".");
+    /**
+     * Gives a target child for the index enterred
+     * 
+     * @param index - the index of the target key in the keys array
+     * @return - the child at the specified index, it can be null
+     * @throws IllegalArgumentException - thrown when the index is not in proper range
+     */
+    public BTreeNode getChild(int index) throws IllegalArgumentException{
+        if(index < 0 || index >= maxChildren) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + maxChildren +".");
         }
         return children[index]; 
     }
 
+    /**
+     * Tells whether the node is a leaf or not
+     * 
+     * @return - the leaf value
+     */
     public boolean isLeaf() {
         return leaf;
     }
 
+    /**
+     * Gives the degree enterred for the node
+     * 
+     * @return - the degree value
+     */
     public int getDegree() {
         return degree;
+    }
+
+    /**
+     * Tells whether children is all null
+     *      A helper method to maintaining the status of leaf
+     * 
+     * @return - true is children is all null, false if not.
+     */
+    private boolean isChildrenEmpty() {
+        for(int i = 0 ; i < maxChildren; i++) {
+            if(children[i] != null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Tells whether keys is all null
+     * 
+     * @return - true is keys is all null, false if not.
+     */
+    public boolean isKeysEmpty() {
+        for(int i = 0 ; i < maxKeys; i++) {
+            if(keys[i] != null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     //////////////////////////
     //      Set Methods     //
     //////////////////////////
 
-    public TreeObject[] setKeys(TreeObject[] newKeys) {
+    /**
+     * Sets the keys array to newKeys as long as newKeys doesn't violate the max allowed keys
+     *          The methods returns the previous keys array
+     * 
+     * @param newKeys - a TreeObject array that contains a new array of keys
+     * @return - the old array of keys
+     * @throws BTreeException - thrown if the newKeys array exceeds the max allowed keys
+     */
+    public TreeObject[] setKeys(TreeObject[] newKeys) throws BTreeException{
         TreeObject[] oldKeys = keys;
-
+        if ( maxKeys <= newKeys.length) {
+            System.arraycopy(newKeys, 0, keys, 0, newKeys.length);
+        } else {
+            throw new BTreeException("Too many keys");
+        }
         return oldKeys;
     }
 
-    public TreeObject setKey(int index, TreeObject newKey) {
+    /**
+     * Sets an index of keys to a new Key
+     *      Returns the key that was in the index before
+     *      index must be within bounds
+     * 
+     * @param index - an int that represents the index of the target key in keys
+     * @param newKey - a TreeObject that will replace the key at index in keys
+     * @return - the old key at the specified index in keys
+     * @throws IllegalArgumentException - thrown if the index is not within bounds
+     */
+    public TreeObject setKey(int index, TreeObject newKey) throws IllegalArgumentException{
+        if(index < 0 || index >= maxKeys) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + ((2 * degree) - 1) +".");
+        }
         TreeObject oldKey = keys[index];
-
+        keys[index] = newKey;
         return oldKey;
     }
 
-    public BTreeNode[] setChildren(BTreeNode[] newChildren) {
+    /**
+     * Sets the children array to newChildren as long as newChildren doesn't violate the max allowed children
+     *          The methods returns the previous children array
+     * 
+     * @param newKeys - a BTreeNode array that contains a new array of children
+     * @return - the old array of children
+     * @throws BTreeException - thrown if the newChildren array exceeds the max allowed children
+     */
+    public BTreeNode[] setChildren(BTreeNode[] newChildren) throws BTreeException {
         BTreeNode[] oldChildren = children;
-        
+        if ( maxChildren <= newChildren.length) {
+            System.arraycopy(newChildren, 0, children, 0, newChildren.length);
+        } else {
+            throw new BTreeException("Too many children");
+        }
+
+        if(isChildrenEmpty()) {
+            leaf = true;
+        } else {
+            leaf = false;
+        }
         return oldChildren;
     }
 
-    public BTreeNode setChild(int index, BTreeNode newChild) {
+    /**
+     * Sets an index of children to a new child
+     *      Returns the child that was in the index before
+     *      index must be within bounds
+     * 
+     * @param index - an int that represents the index of the target child in children
+     * @param newChild - a BTreeNode that will replace the child at index in children
+     * @return - the old child at the specified index in children
+     * @throws IllegalArgumentException - thrown if the index is not within bounds
+     */
+    public BTreeNode setChild(int index, BTreeNode newChild) throws IllegalArgumentException {
+        if(index < 0 || index >= maxChildren) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + (2 * degree) +".");
+        }
         BTreeNode oldChild = children[index];
-
+        children[index] = newChild;
+        if(isChildrenEmpty()) {
+            leaf = true;
+        } else {
+            leaf = false;
+        }
         return oldChild;
     }
-
-    public void changeLeafStatus() {
-        leaf = !leaf;
-    }
-
 }
