@@ -20,6 +20,91 @@ public class BTree implements BTreeInterface {
     private int nodeCount = 0;
     private int height = 0;
 
+    private static final int MINIMAL_DEGREE = 2;
+
+        //////////////////////////////
+        //      Constructors        //
+        //////////////////////////////
+
+    /**
+     * Initializes a Btree using default values
+     *      degree - MINIMAL_DEGREE will be the default
+     *      bTreeRoot - has a default of null
+     *      size = 0, as the tree is empty
+     *      height = -1, as the tree is empty
+     * <p>
+     * The BTree created will be empty.
+     */
+    public BTree() 
+    {
+        degree = MINIMAL_DEGREE;
+        //bTreeRoot = null;
+        root = null;
+        size = 0;
+        height = -1;
+        nodeCount = 0;
+    }
+
+    /**
+     * Initializes an empty BTree with a set degree
+     * 
+     * @param degree the degree or t of a BTree that determines how many keys can be stored 
+     * @throws IllegalArgumentException - is thrown in the case that degree given is not valid
+     */
+    public BTree(int degree) throws IllegalArgumentException
+    {   
+        this();
+        if(degree >= MINIMAL_DEGREE) 
+        {
+            this.degree = degree;
+        } 
+        else
+        {
+            throw new IllegalArgumentException("degree is less than 2"); 
+        }
+    }
+
+    public BTree(String filepathStr) {
+        this();
+        TreeObject newRoot = new TreeObject(filepathStr);
+        root = new Node(newRoot);
+        height = 0;
+        nodeCount = 1;
+    }
+
+    public BTree(int degree, String filepathStr) throws IllegalArgumentException{
+        this(degree);
+        TreeObject newRoot = new TreeObject(filepathStr);
+        root = new Node(newRoot);
+        height = 0;
+        nodeCount = 1;
+    }
+
+    /**
+     * Initializes and creates a BTree with a given degree and dataset
+     * 
+     * @param degree - the degree or t of a BTree that determines how many keys can be stored
+     * @param data - An array of TreeObjects to be store in the BTree
+     * @throws IllegalArgumentException - is thrown in the case that degree given is not valid
+     * @throws NullPointerException - is thrown in the case that data is null
+     */
+    public BTree(int degree, TreeObject[] data) throws IllegalArgumentException, NullPointerException
+    {
+        this(degree);
+        if( data != null) 
+        {
+            buildTree(data); //TODO: Create a method that builds the BTree off a TreeObject array.
+        } 
+        else 
+        {
+            throw new NullPointerException("data cannot be \"null\" ");
+        }
+    }
+
+        //////////////////////////////////
+        //          Get Methods         //
+        //////////////////////////////////
+
     /**
      * Returns the total number of keys in the BTree.
      * @return the number of keys
@@ -54,41 +139,6 @@ public class BTree implements BTreeInterface {
     }
 
     /**
-     * Inner BTreeNode class
-     */
-    private class Node {
-        private long address;
-        int n;
-        TreeObject[] keys;
-        Node[] children;
-        boolean leaf;
-
-        Node(boolean leaf) {
-            this.leaf = leaf;
-            this.keys = new TreeObject[2*t - 1];    // Max keys is 2t - 1
-            this.children = new Node[2*t];          // Max children is 2t
-            this.n = 0;
-        }
-
-        Node(TreeObject key) {
-            this(false);
-            keys[keys.length/2] = key;
-        }
-
-        void move() {
-            int i;
-            for (i = 0; i < n; i++) {
-                if (!leaf) {
-                    children[i].move();
-                }
-            }
-            if (!leaf) {
-                children[i].move();
-            }
-        }
-    }
-
-    /**
      * Returns the size of a node in bytes for calculating addresses.
      */
     private int getNodeSize() {
@@ -102,6 +152,10 @@ public class BTree implements BTreeInterface {
 
         return Integer.BYTES + (maxKeys * keySize) + (maxChildren * childPointerSize) + 1; // 1 byte for leaf
     }
+
+        //////////////////////////////////
+        //          Set Methods         //
+        //////////////////////////////////
 
     /**
      * Allocates a new node with a unique address on disk.
@@ -135,6 +189,96 @@ public class BTree implements BTreeInterface {
         }
         size++;
     }
+
+        /////////////////////////////////////
+        //          Helper Methods         //
+        /////////////////////////////////////
+
+    /**
+     * Generates a file path for a node based on its address.
+     * @param x the node for which to get the file path
+     * @return the file path as a string
+     */
+    private String getFilePathForNode(Node x) {
+        return "btree_nodes/node_" + x.address + ".dat";
+    }
+
+    //TODO: Implement the buildTree method
+    private void buildTree(TreeObject[] data) {
+        // Need to write
+    }
+
+        ///////////////////////////////////
+        //          Disk Methods         //
+        ///////////////////////////////////
+
+    /**
+     * Reads the data from the TreeObject array on the disk and builds the BTree
+     * @param x - the TreeObject array to be read from the disk
+     */
+    private void diskRead(Node x) throws IOException {
+        String filePath = getFilePathForNode(x);
+
+        try (RandomAccessFile file = new RandomAccessFile(filePath, "r")) {
+            // Read the number of keys
+            x.n = file.readInt();
+
+            for (int i = 0; i < x.n; i++) {
+                byte[] keyBytes = new byte[TreeObject.getDiskSize()];
+                file.readFully(keyBytes);
+                String key = new String(keyBytes).trim();
+                long count = file.readLong();
+                x.keys[i] = new TreeObject(key, count);
+            }
+
+            // Read the children if the node is not a leaf
+            if (!x.leaf) {
+                for (int i = 0; i <= x.n; i++) {
+                    x.children[i] = new Node(false);
+                    diskRead(x.children[i]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Writes the node to the disk
+     * @param x - the node to be written to the disk
+     */
+    private void diskWrite(Node x) throws IOException {
+        String filePath = getFilePathForNode(x);
+        try (RandomAccessFile file = new RandomAccessFile(filePath, "rw")) {
+            file.seek(x.address);  // Move to the node's address
+
+            // Write the number of keys
+            file.writeInt(x.n);
+
+            // Write each key (assuming TreeObject provides a method to get key bytes)
+            for (int i = 0; i < x.n; i++) {
+                file.write(x.keys[i].getKey().getBytes()); // Assuming getKey() returns a String
+            }
+
+            // Write whether the node is a leaf
+            file.writeBoolean(x.leaf);
+
+            // Write children addresses
+            for (int i = 0; i < x.n + 1; i++) {
+                if (x.children[i] != null) {
+                   
+                    file.writeLong(x.children[i].address);  // Write address of each child
+                } else {
+                    file.writeLong(0); // Use 0 for null children
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Error writing to disk: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+        ////////////////////////////////////////////
+        //          Miscellaneous Methods         //
+        ////////////////////////////////////////////
 
     /**
      * Print out all objects in the given BTree in an inorder traversal to a file.
@@ -256,162 +400,40 @@ public class BTree implements BTreeInterface {
         } 
     }
 
-    private static final int MINIMAL_DEGREE = 2;
+       
 
-    //////////////////////////////
-    //      Constructors        //
-    //////////////////////////////
-
-    /**
-     * Initializes a Btree using default values
-     *      degree - MINIMAL_DEGREE will be the default
-     *      bTreeRoot - has a default of null
-     *      size = 0, as the tree is empty
-     *      height = -1, as the tree is empty
-     * <p>
-     * The BTree created will be empty.
+     /**
+     * Inner BTreeNode class  TODO: Remove Node class
      */
-    public BTree() 
-    {
-        degree = MINIMAL_DEGREE;
-        //bTreeRoot = null;
-        root = null;
-        size = 0;
-        height = -1;
-        nodeCount = 0;
-    }
+    private class Node {
+        private long address;
+        int n;
+        TreeObject[] keys;
+        Node[] children;
+        boolean leaf;
 
-    /**
-     * Initializes an empty BTree with a set degree
-     * 
-     * @param degree the degree or t of a BTree that determines how many keys can be stored 
-     * @throws IllegalArgumentException - is thrown in the case that degree given is not valid
-     */
-    public BTree(int degree) throws IllegalArgumentException
-    {   
-        this();
-        if(degree >= MINIMAL_DEGREE) 
-        {
-            this.degree = degree;
-        } 
-        else
-        {
-            throw new IllegalArgumentException("degree is less than 2"); 
+        Node(boolean leaf) {
+            this.leaf = leaf;
+            this.keys = new TreeObject[2*t - 1];    // Max keys is 2t - 1
+            this.children = new Node[2*t];          // Max children is 2t
+            this.n = 0;
         }
-    }
 
-    public BTree(String filepathStr) {
-        this();
-        TreeObject newRoot = new TreeObject(filepathStr);
-        root = new Node(newRoot);
-        height = 0;
-        nodeCount = 1;
-    }
-
-    public BTree(int degree, String filepathStr) throws IllegalArgumentException{
-        this(degree);
-        TreeObject newRoot = new TreeObject(filepathStr);
-        root = new Node(newRoot);
-        height = 0;
-        nodeCount = 1;
-    }
-
-    /**
-     * Initializes and creates a BTree with a given degree and dataset
-     * 
-     * @param degree - the degree or t of a BTree that determines how many keys can be stored
-     * @param data - An array of TreeObjects to be store in the BTree
-     * @throws IllegalArgumentException - is thrown in the case that degree given is not valid
-     * @throws NullPointerException - is thrown in the case that data is null
-     */
-    public BTree(int degree, TreeObject[] data) throws IllegalArgumentException, NullPointerException
-    {
-        this(degree);
-        if( data != null) 
-        {
-            buildTree(data); //TODO: Create a method that builds the BTree off a TreeObject array.
-        } 
-        else 
-        {
-            throw new NullPointerException("data cannot be \"null\" ");
+        Node(TreeObject key) {
+            this(false);
+            keys[keys.length/2] = key;
         }
-    }
 
-    /**
-     * Generates a file path for a node based on its address.
-     * @param x the node for which to get the file path
-     * @return the file path as a string
-     */
-    private String getFilePathForNode(Node x) {
-        return "btree_nodes/node_" + x.address + ".dat";
-    }
-
-    //TODO: Implement the buildTree method
-    private void buildTree(TreeObject[] data) {
-        // Need to write
-    }
-
-    /**
-     * Reads the data from the TreeObject array on the disk and builds the BTree
-     * @param x - the TreeObject array to be read from the disk
-     */
-    private void diskRead(Node x) throws IOException {
-        String filePath = getFilePathForNode(x);
-
-        try (RandomAccessFile file = new RandomAccessFile(filePath, "r")) {
-            // Read the number of keys
-            x.n = file.readInt();
-
-            for (int i = 0; i < x.n; i++) {
-                byte[] keyBytes = new byte[TreeObject.getDiskSize()];
-                file.readFully(keyBytes);
-                String key = new String(keyBytes).trim();
-                long count = file.readLong();
-                x.keys[i] = new TreeObject(key, count);
-            }
-
-            // Read the children if the node is not a leaf
-            if (!x.leaf) {
-                for (int i = 0; i <= x.n; i++) {
-                    x.children[i] = new Node(false);
-                    diskRead(x.children[i]);
+        void move() {
+            int i;
+            for (i = 0; i < n; i++) {
+                if (!leaf) {
+                    children[i].move();
                 }
             }
-        }
-    }
-
-    /**
-     * Writes the node to the disk
-     * @param x - the node to be written to the disk
-     */
-    private void diskWrite(Node x) throws IOException {
-        String filePath = getFilePathForNode(x);
-        try (RandomAccessFile file = new RandomAccessFile(filePath, "rw")) {
-            file.seek(x.address);  // Move to the node's address
-
-            // Write the number of keys
-            file.writeInt(x.n);
-
-            // Write each key (assuming TreeObject provides a method to get key bytes)
-            for (int i = 0; i < x.n; i++) {
-                file.write(x.keys[i].getKey().getBytes()); // Assuming getKey() returns a String
+            if (!leaf) {
+                children[i].move();
             }
-
-            // Write whether the node is a leaf
-            file.writeBoolean(x.leaf);
-
-            // Write children addresses
-            for (int i = 0; i < x.n + 1; i++) {
-                if (x.children[i] != null) {
-                   
-                    file.writeLong(x.children[i].address);  // Write address of each child
-                } else {
-                    file.writeLong(0); // Use 0 for null children
-                }
-            }
-        } catch (IOException e) {
-            System.out.println("Error writing to disk: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 }
