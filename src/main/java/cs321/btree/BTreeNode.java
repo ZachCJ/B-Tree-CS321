@@ -10,9 +10,9 @@ public class BTreeNode {
     private final int maxKeys;
     private final int maxChildren;
 
-    //////////////////////////////
-    //      Constructors        //
-    //////////////////////////////
+        //////////////////////////////
+        //      Constructors        //
+        //////////////////////////////
     
     public BTreeNode(int degree) {
         leaf = false; //Default
@@ -65,9 +65,9 @@ public class BTreeNode {
         }
     }
 
-    //////////////////////////
-    //      Get Methods     //
-    //////////////////////////
+        //////////////////////////////////
+        //          Get Methods         //
+        //////////////////////////////////
 
     /**
      * Gives the keys array for the node
@@ -147,9 +147,9 @@ public class BTreeNode {
         return true;
     }
 
-    //////////////////////////
-    //      Set Methods     //
-    //////////////////////////
+        //////////////////////////////////
+        //          Set Methods         //
+        //////////////////////////////////
 
     /**
      * Sets the keys array to newKeys as long as newKeys doesn't violate the max allowed keys
@@ -236,9 +236,9 @@ public class BTreeNode {
         return oldChild;
     }
 
-    //////////////////////////////
-    //      Helper Methods      //
-    //////////////////////////////
+        //////////////////////////////////////
+        //          Helper Methods          //
+        //////////////////////////////////////
 
     /**
      * Tells whether children is all null
