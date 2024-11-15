@@ -3,6 +3,8 @@ package cs321.btree;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.RandomAccessFile;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * BTree class that implements the BTreeInterface
@@ -15,7 +17,7 @@ public class BTree implements BTreeInterface {
     private Node root;
     private long nextDiskAddress = 0;
     private int degree;
-    //private BTreeNode bTreeRoot; // TODO: Create a BTreeNode class to simplify the implementation of the BTree
+    private BTreeNode bTreeRoot; // TODO: Create a BTreeNode class to simplify the implementation of the BTree
     private int size = 0;
     private int nodeCount = 0;
     private int height = 0;
@@ -434,6 +436,40 @@ public class BTree implements BTreeInterface {
             if (!leaf) {
                 children[i].move();
             }
+        }
+    }
+
+    /**
+     * Returns an array of all keys in the BTree in sorted order.
+     * @return an array of keys in sorted order.
+     */
+    public String[] getSortedKeyArray() throws IOException {
+        List<String> sortedKeys = new ArrayList<>();
+        if (root != null) {
+            inOrderTraversal(root, sortedKeys);
+        }
+        return sortedKeys.toArray(new String[0]);
+    }
+
+    /**
+     * Performs an in-order traversal of the BTree and collects keys.
+     * @param node the current node to traverse.
+     * @param keys the list to store keys in sorted order.
+     */
+    private void inOrderTraversal(Node node, List<String> keys) throws IOException {
+        for (int i = 0; i < node.n; i++) {
+            // Visit the left child before the key
+            if (!node.leaf) {
+                diskRead(node.children[i]);
+                inOrderTraversal(node.children[i], keys);
+            }
+            // Add the current key to the list
+            keys.add(node.keys[i].getKey());
+        }
+        // Visit the rightmost child
+        if (!node.leaf) {
+            diskRead(node.children[node.n]);
+            inOrderTraversal(node.children[node.n], keys);
         }
     }
 }

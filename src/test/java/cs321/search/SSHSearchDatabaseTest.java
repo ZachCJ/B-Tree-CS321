@@ -1,21 +1,22 @@
 package cs321.search;
 
 import cs321.btree.TreeObject;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
+import org.junit.Before;
+import org.junit.After;
+import org.junit.Test;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
 import java.sql.SQLException;
-import static org.junit.jupiter.api.Assertions.*;
 
-class SSHSearchDatabaseTest {
+import static org.junit.Assert.*;
+
+public class SSHSearchDatabaseTest {
 
     private Connection connection;
 
-    @BeforeEach
+    @Before
     public void setupDatabase() throws SQLException {
         connection = DriverManager.getConnection("jdbc:sqlite::memory:");
 
@@ -31,7 +32,7 @@ class SSHSearchDatabaseTest {
     }
 
     @Test
-    void testSearchExistingKey() throws SQLException {
+    public void testSearchExistingKey() throws SQLException {
         // Set up arguments for searching an existing key
         SSHSearchDatabaseArguments args = new SSHSearchDatabaseArguments(":memory:", "btree_data", "testKey1");
 
@@ -39,13 +40,13 @@ class SSHSearchDatabaseTest {
         TreeObject result = SSHSearchDatabase.searchDatabase(connection, args.getTableName(), args.getKey());
 
         // Verify that the search finds the key and that the count is accurate
-        assertNotNull(result, "Expected to find the key, but it was not found.");
-        assertEquals("testKey1", result.getKey(), "Key mismatch.");
-        assertEquals(5, result.getCount(), "Frequency mismatch.");
+        assertNotNull("Expected to find the key, but it was not found.", result);
+        assertEquals("Key mismatch.", "testKey1", result.getKey());
+        assertEquals("Frequency mismatch.", 5, result.getCount());
     }
 
     @Test
-    void testSearchAnotherExistingKey() throws SQLException {
+    public void testSearchAnotherExistingKey() throws SQLException {
         // Set up arguments for searching another existing key
         SSHSearchDatabaseArguments args = new SSHSearchDatabaseArguments(":memory:", "btree_data", "testKey3");
 
@@ -53,13 +54,13 @@ class SSHSearchDatabaseTest {
         TreeObject result = SSHSearchDatabase.searchDatabase(connection, args.getTableName(), args.getKey());
 
         // Verify that the search finds the key and that the count is accurate
-        assertNotNull(result, "Expected to find the key, but it was not found.");
-        assertEquals("testKey3", result.getKey(), "Key mismatch.");
-        assertEquals(10, result.getCount(), "Frequency mismatch.");
+        assertNotNull("Expected to find the key, but it was not found.", result);
+        assertEquals("Key mismatch.", "testKey3", result.getKey());
+        assertEquals("Frequency mismatch.", 10, result.getCount());
     }
 
     @Test
-    void testSearchNonExistingKey() throws SQLException {
+    public void testSearchNonExistingKey() throws SQLException {
         // Set up arguments for a key that doesn’t exist
         SSHSearchDatabaseArguments args = new SSHSearchDatabaseArguments(":memory:", "btree_data", "nonExistentKey");
 
@@ -67,11 +68,11 @@ class SSHSearchDatabaseTest {
         TreeObject result = SSHSearchDatabase.searchDatabase(connection, args.getTableName(), args.getKey());
 
         // Verify that the search returns null for a non-existing key
-        assertNull(result, "Expected no result for a non-existing key.");
+        assertNull("Expected no result for a non-existing key.", result);
     }
 
-    @AfterEach
-    void tearDown() throws SQLException {
+    @After
+    public void tearDown() throws SQLException {
         connection.close();
     }
 }
