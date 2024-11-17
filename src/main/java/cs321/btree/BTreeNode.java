@@ -5,38 +5,42 @@ public class BTreeNode {
     private TreeObject[] keys;
     private BTreeNode[] children;
 
-    private boolean leaf; //internally maintained
     private final int degree;
     private final int maxKeys;
     private final int maxChildren;
+
+    //Internally maintained variables
+    private boolean leaf;
+    private int numberOfKeys;
 
         //////////////////////////////
         //      Constructors        //
         //////////////////////////////
     
     public BTreeNode(int degree) {
-        leaf = false; //Default
+        leaf = true; //Default
         this.degree = degree;
         maxKeys = (2 * degree) - 1;
         maxChildren = (2 * degree);
+        numberOfKeys = 0;
         keys = new TreeObject[maxKeys];
         children = new BTreeNode[maxChildren];
     }
 
     public BTreeNode(int degree, TreeObject[] keys) throws BTreeException {
         this(degree);
-
-        if ( maxKeys <= keys.length) {
+        if ( maxKeys >= keys.length) {
             System.arraycopy(keys, 0, this.keys, 0, keys.length);
         } else {
             throw new BTreeException("Too many keys");
         }
+        countKeys();
     }
 
     public BTreeNode(int degree, BTreeNode[] children) throws BTreeException {
         this(degree);
 
-        if ( maxChildren <= children.length) {
+        if ( maxChildren >= children.length) {
             System.arraycopy(children, 0, this.children, 0, children.length);
         } else {
             throw new BTreeException("Too many children");
@@ -52,7 +56,7 @@ public class BTreeNode {
     public BTreeNode(int degree, TreeObject[] keys, BTreeNode[] children) throws BTreeException {
         this(degree, keys); 
 
-        if ( maxChildren <= children.length) {
+        if ( maxChildren >= children.length) {
             System.arraycopy(children, 0, this.children, 0, children.length);
         } else {
             throw new BTreeException("Too many children");
@@ -139,12 +143,14 @@ public class BTreeNode {
      * @return - true is keys is all null, false if not.
      */
     public boolean isKeysEmpty() {
-        for(int i = 0 ; i < maxKeys; i++) {
-            if(keys[i] != null) {
-                return false;
-            }
+        if(numberOfKeys == 0) {
+            return true;
         }
-        return true;
+        return false;
+    }
+
+    public int getNumberOfKeys() {
+        return numberOfKeys;
     }
 
         //////////////////////////////////
@@ -161,11 +167,12 @@ public class BTreeNode {
      */
     public TreeObject[] setKeys(TreeObject[] newKeys) throws BTreeException{
         TreeObject[] oldKeys = keys;
-        if ( maxKeys <= newKeys.length) {
+        if ( maxKeys >= newKeys.length) {
             System.arraycopy(newKeys, 0, keys, 0, newKeys.length);
         } else {
             throw new BTreeException("Too many keys");
         }
+        countKeys();
         return oldKeys;
     }
 
@@ -185,6 +192,13 @@ public class BTreeNode {
         }
         TreeObject oldKey = keys[index];
         keys[index] = newKey;
+
+        if(oldKey == null && newKey != null) {
+            numberOfKeys++;
+        } else if (oldKey != null && newKey == null) {
+            numberOfKeys--;
+        }
+
         return oldKey;
     }
 
@@ -198,7 +212,7 @@ public class BTreeNode {
      */
     public BTreeNode[] setChildren(BTreeNode[] newChildren) throws BTreeException {
         BTreeNode[] oldChildren = children;
-        if ( maxChildren <= newChildren.length) {
+        if ( maxChildren >= newChildren.length) {
             System.arraycopy(newChildren, 0, children, 0, newChildren.length);
         } else {
             throw new BTreeException("Too many children");
@@ -253,5 +267,18 @@ public class BTreeNode {
             }
         }
         return true;
+    }
+
+    /**
+     * 
+     * @return
+     */
+    private void countKeys() {
+        numberOfKeys = 0;
+        for(int i = 0 ; i < maxKeys; i++) {
+            if(keys[i] != null) {
+                numberOfKeys++;
+            }
+        }
     }
 }
