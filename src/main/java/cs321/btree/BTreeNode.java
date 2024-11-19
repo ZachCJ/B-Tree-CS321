@@ -12,6 +12,8 @@ public class BTreeNode {
     //Internally maintained variables
     private boolean leaf;
     private int numberOfKeys;
+    private long address;
+
 
         //////////////////////////////
         //      Constructors        //
@@ -23,6 +25,7 @@ public class BTreeNode {
         maxKeys = (2 * degree) - 1;
         maxChildren = (2 * degree);
         numberOfKeys = 0;
+        address = -1;
         keys = new TreeObject[maxKeys];
         children = new BTreeNode[maxChildren];
     }
@@ -153,6 +156,11 @@ public class BTreeNode {
         return numberOfKeys;
     }
 
+    public long getAddress() {
+        return address;
+    }
+
+
         //////////////////////////////////
         //          Set Methods         //
         //////////////////////////////////
@@ -250,6 +258,28 @@ public class BTreeNode {
         return oldChild;
     }
 
+    /**
+     * Sets the number of keys per node
+     * 
+     * @param n - an int that represents how many keys can be inserted per node
+     */
+    public void setNumberOfKeys(int n){
+        numberOfKeys = n;
+    }
+
+    /**
+     * Sets the leaf of a node
+     * @param isLeaf - sets if the node is a leaf or not
+     */
+    public void setLeaf(boolean isLeaf) {
+        this.leaf = isLeaf;
+    }
+
+    public void setAddress(long address){
+        this.address = address;
+    }
+    
+
         //////////////////////////////////////
         //          Helper Methods          //
         //////////////////////////////////////
@@ -281,4 +311,7 @@ public class BTreeNode {
             }
         }
     }
+
+       
+        
 }

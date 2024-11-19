@@ -10,6 +10,9 @@
 1. Add starter files commit 73aad582a5929c2d4cbd2b3a1b440fe9f1295a33 `calebwells`
 2. Add/update Project-log.md and add .gitignore commit ba36bb6db3f58d8fb20f2049e682afe1cb156096 `calebwells`
 3. Closes #3 commit 957b8c7c06ed83cf2d69458229d4c5e81e874d50 `Zach Johnston`
+4. Add insert method to BTree 1353bf550610b95c928a6ef7297be6490499df4c `Cheikh Lame`
+5. Closes #4 67f0441f712d5af98ad9d3a8d8cf2c4866593d1a `Cheikh Lame`
+
 
 **Examples**
 1. Closes #9 commit adbc94690fa5ecf2912a055f634a6e24b4da8fbe `(studentA)`
@@ -18,7 +21,7 @@
 8. Create Project-log.md (this file!) commit 7ae23e9e2a9857a2f99e5091e137c8c440db9f8a `(studentA)`
 
 # Sprint 2 (November 21st, Sunday 2023 - November 27th, Saturday 2023)
-TBD
+1. Closes #20 and #40
 # Sprint 3 (November 28th, Sunday 2023 - December 4th, Saturday 2023)
 TBD
 # Sprint 4 (December 5th, Sunday 2023 - December 12th, Sunday 2023)
