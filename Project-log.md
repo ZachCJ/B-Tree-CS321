@@ -21,7 +21,7 @@
 8. Create Project-log.md (this file!) commit 7ae23e9e2a9857a2f99e5091e137c8c440db9f8a `(studentA)`
 
 # Sprint 2 (November 21st, Sunday 2023 - November 27th, Saturday 2023)
-1. Closes #20 and #40
+1. Closes #20 and #40 887788d28f094e859948bd4582c4fd25b8ec4814 `Cheikh Lame`
 # Sprint 3 (November 28th, Sunday 2023 - December 4th, Saturday 2023)
 TBD
 # Sprint 4 (December 5th, Sunday 2023 - December 12th, Sunday 2023)
