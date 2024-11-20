@@ -19,7 +19,7 @@ public class BTree implements BTreeInterface {
     private int size = 0;
     private int nodeCount = 0;
     private int height = 0;
-    private String bTreeFile;
+    private String filePath;
 
     private static final int MINIMAL_DEGREE = 2;
 
@@ -64,15 +64,22 @@ public class BTree implements BTreeInterface {
         }
     }
 
-    public BTree(String filepathStr) throws BTreeException {
+    public BTree(String filepathStr) {
         this();
-        bTreeFile = filepathStr;
+        filePath = filepathStr;
+        root = allocateNode();
+        root.setRootStatus(true);
+        height = 0;
+        nodeCount = 1;
     }
 
-    public BTree(int degree, String filepathStr) throws BTreeException{
+    public BTree(int degree, String filepathStr) {
         this(degree);
-        bTreeFile = filepathStr;
-        
+        filePath = filepathStr;
+        root = allocateNode();
+        root.setRootStatus(true);
+        height = 0;
+        nodeCount = 1;
     }
 
         //////////////////////////////////
@@ -202,7 +209,7 @@ public class BTree implements BTreeInterface {
         BTreeNode y = x.getChild(i);
 
         BTreeNode z = allocateNode();
-        z.setNumberOfKeys(t-1); 
+        //z.setNumberOfKeys(t-1); 
 
         if (t - 2 >= 0) {
             System.arraycopy(y.getKeys(), t, z.getKeys(), 0, t - 2);
@@ -212,7 +219,7 @@ public class BTree implements BTreeInterface {
             System.arraycopy(y.getChildren(), t, z.getChildren(), 0, t);
         }
 
-        y.setNumberOfKeys(t-1);;
+        //y.setNumberOfKeys(t-1);;
 
         for (int j = x.getNumberOfKeys() - 1; j >=1; j--){
             x.setKey(j+1, x.getKey(j));
@@ -220,7 +227,7 @@ public class BTree implements BTreeInterface {
 
         x.setKey(i, y.getKey(t-1)); // = y.keys[t-1];
 
-        x.setNumberOfKeys(x.getNumberOfKeys() + 1);
+        //x.setNumberOfKeys(x.getNumberOfKeys() + 1);
     }
 
     private void insertNonFull(BTreeNode x, TreeObject k) throws IOException {
@@ -271,7 +278,7 @@ public class BTree implements BTreeInterface {
 
         try (RandomAccessFile file = new RandomAccessFile(filePath, "r")) {
             // Read the number of keys
-            x.setNumberOfKeys(file.readInt());
+            //x.setNumberOfKeys(file.readInt());
 
             for (int i = 0; i < x.getNumberOfKeys(); i++) {
                 byte[] keyBytes = new byte[TreeObject.getDiskSize()];
