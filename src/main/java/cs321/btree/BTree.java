@@ -423,7 +423,7 @@ public class BTree implements BTreeInterface {
      * @return an array of keys in sorted order.
      */
     public String[] getSortedKeyArray() throws IOException {
-        List<String> sortedKeys = null;
+        List<String> sortedKeys = new ArrayList<>();
         if (root != null) {
            sortedKeys = inOrderTraversal(root);
         }
