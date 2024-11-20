@@ -84,8 +84,8 @@ public class SSHSearchBTree {
 	/**
 	 * Writes the search result to the specified PrintWriter.
 	 *
-	 * @param out    The PrintWriter to output the result.
-	 * @param key    The key searched for.
+	 * @param out The PrintWriter to output the result.
+	 * @param key The key searched for.
 	 * @param result The search result.
 	 */
 	private static void writeSearchResult(PrintWriter out, String key, TreeObject result) {
