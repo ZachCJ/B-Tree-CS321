@@ -4,15 +4,16 @@ public class BTreeNode {
 
     private TreeObject[] keys;
     private BTreeNode[] children;
+    private boolean isRoot;
+    private long address;
 
     private final int degree;
     private final int maxKeys;
     private final int maxChildren;
 
-    //Internally maintained variables
+    //Internally maintained variables (means it won't have a set method)
     private boolean leaf;
     private int numberOfKeys;
-    private long address;
 
 
         //////////////////////////////
@@ -20,7 +21,8 @@ public class BTreeNode {
         //////////////////////////////
     
     public BTreeNode(int degree) {
-        leaf = true; //Default
+        leaf = true;
+        isRoot = false;
         this.degree = degree;
         maxKeys = (2 * degree) - 1;
         maxChildren = (2 * degree);
@@ -160,6 +162,10 @@ public class BTreeNode {
         return address;
     }
 
+    public boolean isRoot() {
+        return isRoot;
+    }
+
 
         //////////////////////////////////
         //          Set Methods         //
@@ -226,7 +232,7 @@ public class BTreeNode {
             throw new BTreeException("Too many children");
         }
 
-        if(isChildrenEmpty()) {
+        if(!isRoot && isChildrenEmpty()) {
             leaf = true;
         } else {
             leaf = false;
@@ -250,7 +256,7 @@ public class BTreeNode {
         }
         BTreeNode oldChild = children[index];
         children[index] = newChild;
-        if(isChildrenEmpty()) {
+        if(!isRoot && isChildrenEmpty()) {
             leaf = true;
         } else {
             leaf = false;
@@ -258,28 +264,17 @@ public class BTreeNode {
         return oldChild;
     }
 
-    /**
-     * Sets the number of keys per node
-     * 
-     * @param n - an int that represents how many keys can be inserted per node
-     */
-    public void setNumberOfKeys(int n){
-        numberOfKeys = n;
-    }
-
-    /**
-     * Sets the leaf of a node
-     * @param isLeaf - sets if the node is a leaf or not
-     */
-    public void setLeaf(boolean isLeaf) {
-        this.leaf = isLeaf;
-    }
-
-    public void setAddress(long address){
+    public void setAddress(long address) {
         this.address = address;
     }
-    
 
+    public void setRootStatus(boolean newStatus) {
+        isRoot = newStatus;
+        if(newStatus == true) {
+            leaf = false;
+        }
+    }
+    
         //////////////////////////////////////
         //          Helper Methods          //
         //////////////////////////////////////
