@@ -4,7 +4,6 @@ public class BTreeNode {
 
     private TreeObject[] keys;
     private BTreeNode[] children;
-    private boolean isRoot;
     private long address;
 
     private final int degree;
@@ -22,7 +21,6 @@ public class BTreeNode {
     
     public BTreeNode(int degree) {
         leaf = true;
-        isRoot = false;
         this.degree = degree;
         maxKeys = (2 * degree) - 1;
         maxChildren = (2 * degree);
@@ -162,10 +160,6 @@ public class BTreeNode {
         return address;
     }
 
-    public boolean isRoot() {
-        return isRoot;
-    }
-
 
         //////////////////////////////////
         //          Set Methods         //
@@ -232,7 +226,7 @@ public class BTreeNode {
             throw new BTreeException("Too many children");
         }
 
-        if(!isRoot && isChildrenEmpty()) {
+        if(isChildrenEmpty()) {
             leaf = true;
         } else {
             leaf = false;
@@ -256,7 +250,7 @@ public class BTreeNode {
         }
         BTreeNode oldChild = children[index];
         children[index] = newChild;
-        if(!isRoot && isChildrenEmpty()) {
+        if(isChildrenEmpty()) {
             leaf = true;
         } else {
             leaf = false;
@@ -266,13 +260,6 @@ public class BTreeNode {
 
     public void setAddress(long address) {
         this.address = address;
-    }
-
-    public void setRootStatus(boolean newStatus) {
-        isRoot = newStatus;
-        if(newStatus == true) {
-            leaf = false;
-        }
     }
     
         //////////////////////////////////////

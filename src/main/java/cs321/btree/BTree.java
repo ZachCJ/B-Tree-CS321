@@ -66,18 +66,21 @@ public class BTree implements BTreeInterface {
     public BTree(String filepathStr) {
         this();
         BTreeNode newRoot = allocateNode();
-        newRoot.setRootStatus(true);
         root = newRoot;
+        root.setAddress(1);
         bTreeFile = filepathStr;
+        height = 0;
+        nodeCount = 1;
     }
 
     public BTree(int degree, String filepathStr) {
         this(degree);
         BTreeNode newRoot = allocateNode();
-        newRoot.setRootStatus(true);
+        newRoot.setAddress(1);
         root = newRoot;
         bTreeFile = filepathStr;
-        
+        height = 0;
+        nodeCount = 1;
     }
 
         //////////////////////////////////
@@ -163,6 +166,7 @@ public class BTree implements BTreeInterface {
         } else {
             insertNonFull(root, k);
         }
+        size++;
     }
 
     /**
@@ -191,9 +195,8 @@ public class BTree implements BTreeInterface {
     public BTreeNode splitRoot() throws IOException{
         
         BTreeNode s = allocateNode();
-        s.setRootStatus(true); //Sets leaf to false TODO: Remove, note for programming
 
-        s.setChild(0, root);
+        s.setChild(0, root); //makes root no longer a leaf
 
         root = s;
 
@@ -253,7 +256,7 @@ public class BTree implements BTreeInterface {
                 i--;
             }
             i++;
-
+            
             diskRead(x.getChild(i).getAddress());
 
             if(x.getChild(i).getNumberOfKeys() == 2*degree -1) {
