@@ -203,10 +203,11 @@ public class BTree implements BTreeInterface {
         ///////////////////////////////////
 
     /**
-     * Reads the data from the TreeObject array on the disk and builds the BTree
+     * Reads the data from the TreeObject array on the disk and builds the BTree.
      * @param x - the TreeObject array to be read from the disk
+     * @return the BTreeNode read from the disk
      */
-    private void diskRead(BTreeNode x) throws IOException {
+    private BTreeNode diskRead(BTreeNode x) throws IOException {
         String filePath = getFilePathForNode(x);
 
         try (RandomAccessFile file = new RandomAccessFile(filePath, "r")) {
@@ -218,7 +219,7 @@ public class BTree implements BTreeInterface {
                 file.readFully(keyBytes);
                 String key = new String(keyBytes).trim();
                 long count = file.readLong();
-                x.setKey(i, new TreeObject(key, count)); 
+                x.setKey(i, new TreeObject(key, count));
             }
 
             // Read the children if the node is not a leaf
@@ -230,6 +231,8 @@ public class BTree implements BTreeInterface {
                 }
             }
         }
+
+        return x;
     }
 
     /**
@@ -317,7 +320,7 @@ public class BTree implements BTreeInterface {
 
     }
 
-    public void splitRoot() throws IOException{
+    public void splitRoot() throws IOException {
         
         BTreeNode s = allocateNode();
 
@@ -397,9 +400,9 @@ public class BTree implements BTreeInterface {
      * @return an array of keys in sorted order.
      */
     public String[] getSortedKeyArray() throws IOException {
-        List<String> sortedKeys = new ArrayList<>();
+        List<String> sortedKeys = null;
         if (root != null) {
-            inOrderTraversal(root, sortedKeys);
+           sortedKeys = inOrderTraversal(root);
         }
         return sortedKeys.toArray(new String[0]);
     }
@@ -407,23 +410,25 @@ public class BTree implements BTreeInterface {
     /**
      * Performs an in-order traversal of the BTree and collects keys.
      * @param node the current node to traverse.
-     * @param keys the list to store keys in sorted order.
+     * @return keys the list to store keys in sorted order.
      */
-    private void inOrderTraversal(BTreeNode node, List<String> keys) throws IOException {
+    private List<String> inOrderTraversal(BTreeNode node) throws IOException {
+        List<String> keys = new ArrayList<>();
         for (int i = 0; i < node.getNumberOfKeys(); i++) {
             // Visit the left child before the key
             if (!node.isLeaf()) {
-                diskRead(node.getChild(i));
-                inOrderTraversal(node.getChild(i), keys);
+                BTreeNode childNode = diskRead(node.getChild(i));
+                inOrderTraversal(childNode);
             }
             // Add the current key to the list
             keys.add(node.getKey(i).getKey());
         }
         // Visit the rightmost child
         if (!node.isLeaf()) {
-            diskRead(node.getChild(node.getNumberOfKeys()));
+            BTreeNode childNode = diskRead(node.getChild(node.getNumberOfKeys()));
             inOrderTraversal(node.getChild(node.getNumberOfKeys()), keys);
         }
+        return keys;
     }
 
     /**
