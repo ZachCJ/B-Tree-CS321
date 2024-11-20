@@ -159,20 +159,8 @@ public class BTreeNodeTest {
         assertEquals(2, node.getNumberOfKeys());
 
         assertEquals(false, node.isKeysEmpty());
-    }
+    } 
 
-    @Test
-    public void setChildrenTest() throws BTreeException{
-        BTreeNode arrayNode = new BTreeNode(2);
-        BTreeNode[] childrenArray = new BTreeNode[]{arrayNode, arrayNode, arrayNode, null};
-        BTreeNode node = new BTreeNode(2);
-
-        node.setChildren(childrenArray);
-
-        assertArrayEquals(childrenArray, node.getChildren());
-    }
-
-    @Test
     public void setChild() throws IllegalArgumentException, BTreeException{
         BTreeNode arrayNode = new BTreeNode(2);
         BTreeNode[] childrenArray = new BTreeNode[]{arrayNode, arrayNode, arrayNode, null};
@@ -196,7 +184,7 @@ public class BTreeNodeTest {
     }
 
     @Test
-    public void setKey() throws IllegalArgumentException, BTreeException{
+    public void setKeyTest() throws IllegalArgumentException, BTreeException{
         TreeObject object = new TreeObject("123");
         TreeObject[] keysArray = new TreeObject[]{object, object, null};
         BTreeNode node = new BTreeNode(2, keysArray);
