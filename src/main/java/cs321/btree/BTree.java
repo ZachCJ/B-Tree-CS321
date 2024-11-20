@@ -18,7 +18,7 @@ public class BTree implements BTreeInterface {
     private int size = 0;
     private int nodeCount = 0;
     private int height = 0;
-    private String filePath;
+    private String bTreeFile;
 
     private static final int MINIMAL_DEGREE = 2;
 
@@ -65,20 +65,13 @@ public class BTree implements BTreeInterface {
 
     public BTree(String filepathStr) {
         this();
-        filePath = filepathStr;
-        root = allocateNode();
-        root.setRootStatus(true);
-        height = 0;
-        nodeCount = 1;
+        bTreeFile = filepathStr;
     }
 
     public BTree(int degree, String filepathStr) {
         this(degree);
-        filePath = filepathStr;
-        root = allocateNode();
-        root.setRootStatus(true);
-        height = 0;
-        nodeCount = 1;
+        bTreeFile = filepathStr;
+        
     }
 
         //////////////////////////////////
@@ -146,6 +139,19 @@ public class BTree implements BTreeInterface {
     }
 
 
+    /**
+     * Returns an array of all keys in the BTree in sorted order.
+     * @return an array of keys in sorted order.
+     */
+    public String[] getSortedKeyArray() throws IOException {
+        List<String> sortedKeys = new ArrayList<>();
+        if (root != null) {
+            inOrderTraversal(root, sortedKeys);
+        }
+        return sortedKeys.toArray(new String[0]);
+    }
+
+
         //////////////////////////////////
         //          Set Methods         //
         //////////////////////////////////
@@ -164,6 +170,26 @@ public class BTree implements BTreeInterface {
         } else {
             insertNonFull(root, k);
         }
+    }
+
+    /**
+     * Deletes a key from the BTree. Not Implemented.
+     *
+     * @param key the key to be deleted
+     */
+    @Override
+    public void delete(String key) {
+
+    }
+
+    /**
+     * Deletes a key from the BTree. Not Implemented.
+     *
+     * @param key the key to be deleted
+     */
+    @Override
+    public void delete(String key) {
+
     }
 
         /////////////////////////////////////
@@ -194,7 +220,7 @@ public class BTree implements BTreeInterface {
         BTreeNode y = x.getChild(i);
 
         BTreeNode z = allocateNode();
-        //z.setNumberOfKeys(t-1); 
+        z.setNumberOfKeys(t-1); 
 
         if (t - 2 >= 0) {
             System.arraycopy(y.getKeys(), t, z.getKeys(), 0, t - 2);
@@ -204,7 +230,7 @@ public class BTree implements BTreeInterface {
             System.arraycopy(y.getChildren(), t, z.getChildren(), 0, t);
         }
 
-        //y.setNumberOfKeys(t-1);;
+        y.setNumberOfKeys(t-1);;
 
         for (int j = x.getNumberOfKeys() - 1; j >=1; j--){
             x.setKey(j+1, x.getKey(j));
@@ -212,7 +238,7 @@ public class BTree implements BTreeInterface {
 
         x.setKey(i, y.getKey(t-1)); // = y.keys[t-1];
 
-        //x.setNumberOfKeys(x.getNumberOfKeys() + 1);
+        x.setNumberOfKeys(x.getNumberOfKeys() + 1);
     }
 
     private void insertNonFull(BTreeNode x, TreeObject k) throws IOException {
