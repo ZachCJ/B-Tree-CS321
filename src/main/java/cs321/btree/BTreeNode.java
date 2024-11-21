@@ -2,7 +2,7 @@ package cs321.btree;
 
 public class BTreeNode {
 
-    private TreeObject[] keys;
+    private TreeObject[] treeObjects;
     private BTreeNode[] children;
     private long address;
 
@@ -12,7 +12,7 @@ public class BTreeNode {
 
     //Internally maintained variables (means it won't have a set method)
     private boolean leaf;
-    private int numberOfKeys;
+    private int numberOfTreeObjects;
 
 
         //////////////////////////////
@@ -24,20 +24,20 @@ public class BTreeNode {
         this.degree = degree;
         maxKeys = (2 * degree) - 1;
         maxChildren = (2 * degree);
-        numberOfKeys = 0;
+        numberOfTreeObjects = 0;
         address = -1;
-        keys = new TreeObject[maxKeys];
+        treeObjects = new TreeObject[maxKeys];
         children = new BTreeNode[maxChildren];
     }
 
     public BTreeNode(int degree, TreeObject[] keys) throws BTreeException {
         this(degree);
         if ( maxKeys >= keys.length) {
-            System.arraycopy(keys, 0, this.keys, 0, keys.length);
+            System.arraycopy(keys, 0, this.treeObjects, 0, keys.length);
         } else {
             throw new BTreeException("Too many keys");
         }
-        countKeys();
+        countTreeObjects();
     }
 
     public BTreeNode(int degree, BTreeNode[] children) throws BTreeException {
@@ -81,8 +81,8 @@ public class BTreeNode {
      * 
      * @return - The key array
      */
-    public TreeObject[] getKeys() {
-        return keys;
+    public TreeObject[] getTreeObjects() {
+        return treeObjects;
     }
 
     /**
@@ -92,11 +92,11 @@ public class BTreeNode {
      * @return - the key at the specified index, it can be null
      * @throws IllegalArgumentException - thrown when the index is not in proper range
      */
-    public TreeObject getKey(int index) throws IllegalArgumentException{
+    public TreeObject getTreeObject(int index) throws IllegalArgumentException{
         if(index < 0 || index >= maxKeys) {
             throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + maxKeys +".");
         }
-        return keys[index];
+        return treeObjects[index];
     }
 
     /**
@@ -145,15 +145,15 @@ public class BTreeNode {
      * 
      * @return - true is keys is all null, false if not.
      */
-    public boolean isKeysEmpty() {
-        if(numberOfKeys == 0) {
+    public boolean isTreeObjectsEmpty() {
+        if(numberOfTreeObjects == 0) {
             return true;
         }
         return false;
     }
 
-    public int getNumberOfKeys() {
-        return numberOfKeys;
+    public int getNumberOfTreeObjects() {
+        return numberOfTreeObjects;
     }
 
     public long getAddress() {
@@ -173,14 +173,14 @@ public class BTreeNode {
      * @return - the old array of keys
      * @throws BTreeException - thrown if the newKeys array exceeds the max allowed keys
      */
-    public TreeObject[] setKeys(TreeObject[] newKeys) throws BTreeException{
-        TreeObject[] oldKeys = keys;
+    public TreeObject[] setTreeObjects(TreeObject[] newKeys) throws BTreeException{
+        TreeObject[] oldKeys = treeObjects;
         if ( maxKeys >= newKeys.length) {
-            System.arraycopy(newKeys, 0, keys, 0, newKeys.length);
+            System.arraycopy(newKeys, 0, treeObjects, 0, newKeys.length);
         } else {
             throw new BTreeException("Too many keys");
         }
-        countKeys();
+        countTreeObjects();
         return oldKeys;
     }
 
@@ -194,17 +194,17 @@ public class BTreeNode {
      * @return - the old key at the specified index in keys
      * @throws IllegalArgumentException - thrown if the index is not within bounds
      */
-    public TreeObject setKey(int index, TreeObject newKey) throws IllegalArgumentException{
+    public TreeObject setTreeObject(int index, TreeObject newKey) throws IllegalArgumentException{
         if(index < 0 || index >= maxKeys) {
             throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + ((2 * degree) - 1) +".");
         }
-        TreeObject oldKey = keys[index];
-        keys[index] = newKey;
+        TreeObject oldKey = treeObjects[index];
+        treeObjects[index] = newKey;
 
         if(oldKey == null && newKey != null) {
-            numberOfKeys++;
+            numberOfTreeObjects++;
         } else if (oldKey != null && newKey == null) {
-            numberOfKeys--;
+            numberOfTreeObjects--;
         }
 
         return oldKey;
@@ -285,11 +285,11 @@ public class BTreeNode {
      * 
      * @return
      */
-    private void countKeys() {
-        numberOfKeys = 0;
+    private void countTreeObjects() {
+        numberOfTreeObjects = 0;
         for(int i = 0 ; i < maxKeys; i++) {
-            if(keys[i] != null) {
-                numberOfKeys++;
+            if(treeObjects[i] != null) {
+                numberOfTreeObjects++;
             }
         }
     }
