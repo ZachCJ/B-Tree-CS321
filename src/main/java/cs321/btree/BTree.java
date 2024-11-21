@@ -405,6 +405,28 @@ public class BTree implements BTreeInterface {
      */
     @Override
     public TreeObject search(String key) throws IOException {
+        BTreeNode currentNode = root;
+
+        while (currentNode != null) {
+            int i = 0;
+
+            // Finds the smallest index where currentNode.keys[i] >= key
+            while (i < currentNode.getNumberOfKeys() && key.compareTo(currentNode.getKey(i).getKey()) > 0) {
+                i++;
+            }
+
+            // If the key matches the current key it returns the corresponding TreeObject
+            if (i < currentNode.getNumberOfKeys() && key.equals(currentNode.getKey(i).getKey())) {
+                return currentNode.getKey(i);
+            }
+
+            if (currentNode.isLeaf()) {
+                return null;
+            }
+
+            currentNode = diskRead(currentNode.getChild(i).getAddress());
+        }
+
         return null;
     }
 
