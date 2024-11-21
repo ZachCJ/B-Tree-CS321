@@ -13,12 +13,12 @@ import java.util.List;
  * @author caleb-wells
  */
 public class BTree implements BTreeInterface {
-    private int t;
     private BTreeNode root;
     private int degree;
     private int size = 0;
     private int nodeCount = 0;
     private int height = 0;
+    private String bTreeFile;
 
     private static final int MINIMAL_DEGREE = 2;
 
@@ -63,45 +63,24 @@ public class BTree implements BTreeInterface {
         }
     }
 
-    public BTree(String filepathStr) throws BTreeException {
+    public BTree(String filepathStr) {
         this();
-        TreeObject newRoot = new TreeObject(filepathStr);
-        TreeObject[] rootKeys = new TreeObject[1];
-        rootKeys[0] = newRoot;
-        root = new BTreeNode(1, rootKeys); //Use degree 1 and rootKeys as an array for the constructor
+        BTreeNode newRoot = allocateNode();
+        root = newRoot;
+        root.setAddress(1);
+        bTreeFile = filepathStr;
         height = 0;
         nodeCount = 1;
     }
 
-    public BTree(int degree, String filepathStr) throws BTreeException{
+    public BTree(int degree, String filepathStr) {
         this(degree);
-        TreeObject newRoot = new TreeObject(filepathStr);
-        TreeObject[] rootKeys = new TreeObject[1];
-        rootKeys[0] = newRoot;
-        root = new BTreeNode(degree, rootKeys); //Use rootKeys as an array for the constructor
+        BTreeNode newRoot = allocateNode();
+        newRoot.setAddress(1);
+        root = newRoot;
+        bTreeFile = filepathStr;
         height = 0;
         nodeCount = 1;
-    }
-
-    /**
-     * Initializes and creates a BTree with a given degree and dataset
-     * 
-     * @param degree - the degree or t of a BTree that determines how many keys can be stored
-     * @param data - An array of TreeObjects to be store in the BTree
-     * @throws IllegalArgumentException - is thrown in the case that degree given is not valid
-     * @throws NullPointerException - is thrown in the case that data is null
-     */
-    public BTree(int degree, TreeObject[] data) throws IllegalArgumentException, NullPointerException
-    {
-        this(degree);
-        if( data != null) 
-        {
-            buildTree(data); //TODO: Create a method that builds the BTree off a TreeObject array.
-        } 
-        else 
-        {
-            throw new NullPointerException("data cannot be \"null\" ");
-        }
     }
 
         //////////////////////////////////
@@ -149,12 +128,25 @@ public class BTree implements BTreeInterface {
         // Example: size in bytes of int (for n) + size of each key + children + boolean leaf
 
         int keySize = 8 + 8;
-        int maxKeys = 2 * t - 1;
+        int maxKeys = 2 * degree - 1;
         int childPointerSize = 8;   // Size of each child address as a long
-        int maxChildren = 2 * t;
+        int maxChildren = 2 * degree;
 
         return Integer.BYTES + (maxKeys * keySize) + (maxChildren * childPointerSize) + 1; // 1 byte for leaf
     }
+
+    /**
+     * Returns an array of all keys in the BTree in sorted order.
+     * @return an array of keys in sorted order.
+     */
+    public String[] getSortedKeyArray() throws IOException {
+        List<String> sortedKeys = new ArrayList<>();
+        if (root != null) {
+            inOrderTraversal(root, sortedKeys);
+        }
+        return sortedKeys.toArray(new String[0]);
+    }
+
 
         //////////////////////////////////
         //          Set Methods         //
@@ -165,19 +157,26 @@ public class BTree implements BTreeInterface {
      * @param k key to be inserted.
      */
     public void insert(TreeObject k) throws IOException {
-        if(root.getNumberOfKeys() == (2*t - 1)) {
-            splitRoot();
-            height++;
-            nodeCount++;
-            int i = 0;
-            if(root.getKey(0).compareTo(k) < 0) {
-                i++;
-            }
-            insertNonFull(root.getChild(i), k);
+        BTreeNode root = this.root;
+
+        if(root.getNumberOfTreeObjects() == (2*degree - 1)) {
+            BTreeNode s = splitRoot();
+            
+            insertNonFull(s, k);
         } else {
             insertNonFull(root, k);
         }
         size++;
+    }
+
+    /**
+     * Deletes a key from the BTree. Not Implemented.
+     *
+     * @param key the key to be deleted
+     */
+    @Override
+    public void delete(String key) {
+
     }
 
         /////////////////////////////////////
@@ -193,9 +192,84 @@ public class BTree implements BTreeInterface {
         return "btree_nodes/node_" + x.getAddress() + ".dat";
     }
 
-    //TODO: Implement the buildTree method
-    private void buildTree(TreeObject[] data) {
-        // Need to write
+    public BTreeNode splitRoot() throws IOException{
+        
+        BTreeNode s = allocateNode();
+
+        s.setChild(0, root); //makes root no longer a leaf
+
+        root = s;
+
+        splitChild(s, 0);
+
+        return s;
+    }
+
+    public void splitChild(BTreeNode x, int i) throws IOException {
+        BTreeNode y = x.getChild(i);
+
+        BTreeNode z = allocateNode();
+        //z.setLeaf(y.isLeaf());
+        //z.setNumberOfKeys(degree-1); 
+
+        for(int j = 0; j <= degree - 1; j++){
+            z.setTreeObject(j, y.getTreeObject(j+degree));  // What's done here shoud set the num of keys and leaf status automatically. 
+        }
+
+        //y.setNumberOfKeys(degree-1);
+
+        for (int j = x.getNumberOfTreeObjects() - 1; j >=i + 1; j--){
+            x.setChild(j+1, x.getChild(j));
+        }
+
+        x.setChild(i, z);
+
+        for (int j = x.getNumberOfTreeObjects() - 1; j >=i; j--){
+            x.setTreeObject(j+1, x.getTreeObject(j));
+        }
+
+        x.setTreeObject(i, y.getTreeObject(degree-1));
+
+        //x.setNumberOfKeys(x.getNumberOfKeys() + 1);
+
+        diskWrite(y);
+        diskWrite(z);
+        diskWrite(x);
+    }
+
+    public void insertNonFull(BTreeNode x, TreeObject k) throws IOException {
+        int i = x.getNumberOfTreeObjects() - 1;
+
+        if(x.isLeaf()) {
+
+            while(i >= 0 && k.compareTo(x.getTreeObject(i)) < 0){
+                x.setTreeObject(i+1, x.getTreeObject(i));
+                i--;
+            }
+
+            x.setTreeObject(i+1, k);
+
+            diskWrite(x);
+        } else {
+            // noticed an error here, is this what you meant?
+            while(i >= 0 && k.compareTo(x.getTreeObject(i)) < 0){
+                i--;
+            }
+            i++;
+            
+            diskRead(x.getChild(i).getAddress());
+
+            if(x.getChild(i).getNumberOfTreeObjects() == 2*degree -1) {
+                splitChild(x,i);
+
+                if(k.compareTo(x.getTreeObject(i)) > 0){
+                    i++;
+                }
+
+                diskRead(x.getChild(i).getAddress());
+                insertNonFull(x.getChild(i), k);
+            }
+        } 
     }
 
         ///////////////////////////////////
@@ -203,67 +277,94 @@ public class BTree implements BTreeInterface {
         ///////////////////////////////////
 
     /**
-     * Reads the data from the TreeObject array on the disk and builds the BTree
-     * @param x - the TreeObject array to be read from the disk
+     * Reads the data from the TreeObject array on the disk and builds the BTree.
+     * @param diskAddress- the address of the node on the disk
+     * @return the BTreeNode read from the disk
      */
-    private void diskRead(BTreeNode x) throws IOException {
-        String filePath = getFilePathForNode(x);
+    private BTreeNode diskRead(long diskAddress) throws IOException {
+        if (diskAddress == 0) {
+            return null;
+        }
 
-        try (RandomAccessFile file = new RandomAccessFile(filePath, "r")) {
-            // Read the number of keys
-            x.setNumberOfKeys(file.readInt());
+        try (RandomAccessFile file = new RandomAccessFile("btree_nodes.dat", "r")) {
+            file.seek(diskAddress);
 
-            for (int i = 0; i < x.getNumberOfKeys(); i++) {
-                byte[] keyBytes = new byte[TreeObject.getDiskSize()];
+            int numberOfKeys = file.readInt();
+
+            boolean isLeaf = file.readBoolean();
+
+            TreeObject[] keys = new TreeObject[numberOfKeys];
+
+            for (int i = 0; i < numberOfKeys; i++) {
+                byte[] keyBytes = new byte[32];
                 file.readFully(keyBytes);
                 String key = new String(keyBytes).trim();
                 long count = file.readLong();
-                x.setKey(i, new TreeObject(key, count)); 
+                keys[i] = new TreeObject(key, count);
             }
 
-            // Read the children if the node is not a leaf
-            if (!x.isLeaf()) {
-                for (int i = 0; i <= x.getNumberOfKeys(); i++) {
-                    BTreeNode child = new BTreeNode(x.getDegree());
-                    x.setChild(i, child);
-                    diskRead(child);
+            long[] childrenAddresses = null;
+            if (!isLeaf) {
+                childrenAddresses = new long[numberOfKeys + 1];
+                for (int i = 0; i <= numberOfKeys; i++) {
+                    childrenAddresses[i] = file.readLong();
                 }
             }
+
+            BTreeNode node = new BTreeNode(degree);
+            //node.setNumberOfKeys(numberOfKeys);
+            //node.setLeaf(isLeaf);
+
+            for (int i = 0; i < numberOfKeys; i++) {
+                node.setTreeObject(i, keys[i]);
+            }
+
+            if (childrenAddresses != null) {
+                for (int i = 0; i <= numberOfKeys; i++) {
+                    if (childrenAddresses[i] != 0) {
+                        node.setChild(i, diskRead(childrenAddresses[i]));
+                    }
+                }
+            }
+
+            return node;
         }
     }
 
     /**
-     * Writes the node to the disk
+     * Writes the node to a file on the disk containing other nodes.
      * @param x - the node to be written to the disk
      */
     private void diskWrite(BTreeNode x) throws IOException {
-        String filePath = getFilePathForNode(x);
-        try (RandomAccessFile file = new RandomAccessFile(filePath, "rw")) {
-            file.seek(x.getAddress());  // Move to the node's address
+        try (RandomAccessFile file = new RandomAccessFile("btree_nodes.dat", "rw")) {
+            file.seek(x.getAddress());
 
-            // Write the number of keys
-            file.writeInt(x.getNumberOfKeys());
+            file.writeInt(x.getNumberOfTreeObjects());
 
-            // Write each key (assuming TreeObject provides a method to get key bytes)
-            for (int i = 0; i < x.getNumberOfKeys(); i++) {
-                file.write(x.getKey(i).getKey().getBytes()); // Assuming getKey() returns a String
-            }
-
-            // Write whether the node is a leaf
             file.writeBoolean(x.isLeaf());
 
-            // Write children addresses
-            for (int i = 0; i < x.getNumberOfKeys() + 1; i++) {
-                if (x.getChild(i) != null) {
-                   
-                    file.writeLong(x.getChild(i).getAddress());  // Write address of each child
+            for (int i = 0; i < x.getNumberOfTreeObjects(); i++) {
+                String key = x.getTreeObject(i).getKey();
+                long count = x.getTreeObject(i).getCount();
+
+                byte[] keyBytes = key.getBytes();
+                byte[] paddedKey = new byte[32];
+                System.arraycopy(keyBytes, 0, paddedKey, 0, Math.min(keyBytes.length, 32));
+                file.write(paddedKey);
+
+                file.writeLong(count);
+            }
+
+            for (int i = 0; i <= x.getNumberOfTreeObjects(); i++) {
+                if (!x.isLeaf() && x.getChild(i) != null) {
+                    file.writeLong(x.getChild(i).getAddress());
                 } else {
-                    file.writeLong(0); // Use 0 for null children
+                    file.writeLong(0);
                 }
             }
         } catch (IOException e) {
-            System.out.println("Error writing to disk: " + e.getMessage());
-            e.printStackTrace();
+            System.err.println("Error writing node to disk: " + e.getMessage());
+            throw e;
         }
     }
 
@@ -304,104 +405,29 @@ public class BTree implements BTreeInterface {
      */
     @Override
     public TreeObject search(String key) throws IOException {
+        BTreeNode currentNode = root;
+
+        while (currentNode != null) {
+            int i = 0;
+
+            // Finds the smallest index where currentNode.keys[i] >= key
+            while (i < currentNode.getNumberOfTreeObjects() && key.compareTo(currentNode.getTreeObject(i).getKey()) > 0) {
+                i++;
+            }
+
+            // If the key matches the current key it returns the corresponding TreeObject
+            if (i < currentNode.getNumberOfTreeObjects() && key.equals(currentNode.getTreeObject(i).getKey())) {
+                return currentNode.getTreeObject(i);
+            }
+
+            if (currentNode.isLeaf()) {
+                return null;
+            }
+
+            currentNode = diskRead(currentNode.getChild(i).getAddress());
+        }
+
         return null;
-    }
-
-    /**
-     * Deletes a key from the BTree. Not Implemented.
-     *
-     * @param key the key to be deleted
-     */
-    @Override
-    public void delete(String key) {
-
-    }
-
-    public void splitRoot() throws IOException{
-        
-        BTreeNode s = allocateNode();
-
-        s.setLeaf(false);
-
-        s.setChild(0, root);
-
-        root = s;
-
-        splitChild(s, 0);
-    }
-
-    public void splitChild(BTreeNode x, int i) throws IOException {
-        BTreeNode y = x.getChild(i);
-
-        BTreeNode z = allocateNode();
-        z.setNumberOfKeys(t-1); 
-
-        if (t - 2 >= 0) {
-            System.arraycopy(y.getKeys(), t, z.getKeys(), 0, t - 2);
-        }
-
-        if(!y.isLeaf() && t >= 0) {
-            System.arraycopy(y.getChildren(), t, z.getChildren(), 0, t);
-        }
-
-        y.setNumberOfKeys(t-1);;
-
-        for (int j = x.getNumberOfKeys() - 1; j >=1; j--){
-            x.setKey(j+1, x.getKey(j));
-        }
-
-        x.setKey(i, y.getKey(t-1)); // = y.keys[t-1];
-
-        x.setNumberOfKeys(x.getNumberOfKeys() + 1);
-    }
-
-    public void insertNonFull(BTreeNode x, TreeObject k) throws IOException {
-        int i = x.getNumberOfKeys() - 1;
-
-        if(x.isLeaf()) {
-
-            while(i >= 0 && k.compareTo(x.getKey(i)) < 0){
-                x.setKey(i+1, x.getKey(i));
-                i--;
-            }
-
-            x.setKey(i+1, k);
-
-            diskWrite(x);
-        } else {
-            // noticed an error here, is this what you meant?
-            while(i >= 0 && k.compareTo(x.getKey(i)) < 0){
-                i--;
-            }
-            i++;
-
-            diskRead(x.getChild(i));
-
-            if(x.getChild(i).getNumberOfKeys() == 2*t -1) {
-                splitChild(x,i);
-
-                if(k.compareTo(x.getKey(i)) > 0){
-                    i++;
-                }
-
-                diskRead(x.getChild(i));
-                insertNonFull(x.getChild(i), k);
-            }
-        } 
-    }
-
-       
-
-    /**
-     * Returns an array of all keys in the BTree in sorted order.
-     * @return an array of keys in sorted order.
-     */
-    public String[] getSortedKeyArray() throws IOException {
-        List<String> sortedKeys = new ArrayList<>();
-        if (root != null) {
-            inOrderTraversal(root, sortedKeys);
-        }
-        return sortedKeys.toArray(new String[0]);
     }
 
     /**
@@ -410,19 +436,19 @@ public class BTree implements BTreeInterface {
      * @param keys the list to store keys in sorted order.
      */
     private void inOrderTraversal(BTreeNode node, List<String> keys) throws IOException {
-        for (int i = 0; i < node.getNumberOfKeys(); i++) {
+        for (int i = 0; i < node.getNumberOfTreeObjects(); i++) {
             // Visit the left child before the key
             if (!node.isLeaf()) {
-                diskRead(node.getChild(i));
+                diskRead(node.getChild(i).getAddress());
                 inOrderTraversal(node.getChild(i), keys);
             }
             // Add the current key to the list
-            keys.add(node.getKey(i).getKey());
+            keys.add(node.getTreeObject(i).getKey());
         }
         // Visit the rightmost child
         if (!node.isLeaf()) {
-            diskRead(node.getChild(node.getNumberOfKeys()));
-            inOrderTraversal(node.getChild(node.getNumberOfKeys()), keys);
+            diskRead(node.getChild(node.getNumberOfTreeObjects()).getAddress());
+            inOrderTraversal(node.getChild(node.getNumberOfTreeObjects()), keys);
         }
     }
 
