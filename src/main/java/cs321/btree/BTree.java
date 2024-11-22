@@ -212,8 +212,8 @@ public class BTree implements BTreeInterface {
         //z.setLeaf(y.isLeaf());
         //z.setNumberOfKeys(degree-1); 
 
-        for(int j = 0; j <= degree - 1; j++){
-            z.setTreeObject(j, y.getTreeObject(j+degree));  // What's done here shoud set the num of keys and leaf status automatically. 
+        for(int j = 0; j < degree - 1; j++){
+            z.setTreeObject(j, y.getTreeObject(j + (degree / 2)));  // What's done here shoud set the num of keys and leaf status automatically. 
         }
 
         //y.setNumberOfKeys(degree-1);
@@ -222,7 +222,7 @@ public class BTree implements BTreeInterface {
             x.setChild(j+1, x.getChild(j));
         }
 
-        x.setChild(i, z);
+        x.setChild(i + 1, z);
 
         for (int j = x.getNumberOfTreeObjects() - 1; j >=i; j--){
             x.setTreeObject(j+1, x.getTreeObject(j));
@@ -461,6 +461,7 @@ public class BTree implements BTreeInterface {
             BTreeNode newNode = new BTreeNode(degree);
 
             nodeCount++;
+            newNode.setAddress(nodeCount);
 
             return newNode;
         }
