@@ -216,16 +216,22 @@ public class BTree implements BTreeInterface {
             z.setTreeObject(j, y.getTreeObject(j + degree));  // What's done here shoud set the num of keys and leaf status automatically. 
             y.setTreeObject(j + degree, null); // Clear duplicates that shouldn't be there
         }
+        if(!y.isLeaf()) {
+            for(int j = 0; j < degree; j++) {
+                z.setChild(j, y.getChild(j + degree));
+                y.setChild(j + degree, null);
+            }
+        }
 
         //y.setNumberOfKeys(degree-1);
 
-        for (int j = x.getNumberOfTreeObjects() - 1; j >=i + 1; j--){
+        for (int j = x.getNumberOfTreeObjects() - 1; j >= i; j--) {
             x.setChild(j+1, x.getChild(j));
         }
 
         x.setChild(i + 1, z);
 
-        for (int j = x.getNumberOfTreeObjects() - 1; j >=i; j--){
+        for (int j = x.getNumberOfTreeObjects() - 1; j >= i; j--){
             x.setTreeObject(j+1, x.getTreeObject(j));
         }
 
@@ -261,7 +267,7 @@ public class BTree implements BTreeInterface {
             
             diskRead(x.getChild(i).getAddress());
 
-            if(x.getChild(i).getNumberOfTreeObjects() == 2*degree -1) {
+            if(x.getChild(i).getNumberOfTreeObjects() == (2*degree) -1) {
                 splitChild(x,i);
 
                 if(k.compareTo(x.getTreeObject(i)) > 0){
