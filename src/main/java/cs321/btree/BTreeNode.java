@@ -1,14 +1,18 @@
 package cs321.btree;
 
+//TODO: Finish JavaDoc comments for the file
 public class BTreeNode {
 
     private TreeObject[] treeObjects;
     private BTreeNode[] children;
     private long address;
+    private long parent;
+    private long[] childrenAddresses;
 
     private final int degree;
-    private final int maxKeys;
+    private final int maxTreeObjects;
     private final int maxChildren;
+    private final int BYTES; 
 
     //Internally maintained variables (means it won't have a set method)
     private boolean leaf;
@@ -22,17 +26,43 @@ public class BTreeNode {
     public BTreeNode(int degree) {
         leaf = true;
         this.degree = degree;
-        maxKeys = (2 * degree) - 1;
+        maxTreeObjects = (2 * degree) - 1;
         maxChildren = (2 * degree);
         numberOfTreeObjects = 0;
         address = -1;
-        treeObjects = new TreeObject[maxKeys];
+        treeObjects = new TreeObject[maxTreeObjects];
         children = new BTreeNode[maxChildren];
+        BYTES = Integer.BYTES + (TreeObject.getDiskSize() * maxTreeObjects)  + 1 + ((1 + maxChildren) * Long.BYTES);
+    }
+
+    public BTreeNode(int degree, TreeObject[] treeObjects, boolean onDisk, long nextDiskAddress) throws BTreeException{
+        leaf = true;
+        this.degree = degree;
+        maxTreeObjects = (2 * degree) - 1;
+        maxChildren = (2 * degree);
+        numberOfTreeObjects = 0;
+        this.treeObjects = new TreeObject[maxTreeObjects];
+        children = new BTreeNode[maxChildren];
+
+        if ( maxTreeObjects >= treeObjects.length) {
+            System.arraycopy(treeObjects, 0, this.treeObjects, 0, treeObjects.length);
+        } else {
+            throw new BTreeException("Too many keys");
+        }
+        countTreeObjects();
+
+        address = -1;
+        parent = 0;
+        childrenAddresses = new long[maxChildren];
+        if(onDisk) {
+            address = nextDiskAddress;
+        }
+        BYTES = Integer.BYTES + (TreeObject.getDiskSize() * maxTreeObjects)  + 1 + (2 * Long.BYTES) + (maxChildren * Long.BYTES);
     }
 
     public BTreeNode(int degree, TreeObject[] keys) throws BTreeException {
         this(degree);
-        if ( maxKeys >= keys.length) {
+        if ( maxTreeObjects >= keys.length) {
             System.arraycopy(keys, 0, this.treeObjects, 0, keys.length);
         } else {
             throw new BTreeException("Too many keys");
@@ -93,8 +123,8 @@ public class BTreeNode {
      * @throws IllegalArgumentException - thrown when the index is not in proper range
      */
     public TreeObject getTreeObject(int index) throws IllegalArgumentException{
-        if(index < 0 || index >= maxKeys) {
-            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + maxKeys +".");
+        if(index < 0 || index >= maxTreeObjects) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + maxTreeObjects +".");
         }
         return treeObjects[index];
     }
@@ -159,6 +189,19 @@ public class BTreeNode {
     public long getAddress() {
         return address;
     }
+    
+    public int getBYTES() {
+        return BYTES;
+    }
+
+    public long getParentAddress() {
+        return parent;
+    }
+
+    public long getChildAddress(int index) {
+        return childrenAddresses[index];
+    }
+
 
 
         //////////////////////////////////
@@ -175,7 +218,7 @@ public class BTreeNode {
      */
     public TreeObject[] setTreeObjects(TreeObject[] newKeys) throws BTreeException{
         TreeObject[] oldKeys = treeObjects;
-        if ( maxKeys >= newKeys.length) {
+        if ( maxTreeObjects >= newKeys.length) {
             System.arraycopy(newKeys, 0, treeObjects, 0, newKeys.length);
         } else {
             throw new BTreeException("Too many keys");
@@ -195,7 +238,7 @@ public class BTreeNode {
      * @throws IllegalArgumentException - thrown if the index is not within bounds
      */
     public TreeObject setTreeObject(int index, TreeObject newKey) throws IllegalArgumentException{
-        if(index < 0 || index >= maxKeys) {
+        if(index < 0 || index >= maxTreeObjects) {
             throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + ((2 * degree) - 1) +".");
         }
         TreeObject oldKey = treeObjects[index];
@@ -261,6 +304,21 @@ public class BTreeNode {
     public void setAddress(long address) {
         this.address = address;
     }
+
+    public void setParentAddress(long address) {
+        parent = address;
+    }
+
+    public void setChildAddress(long address, int index) throws IllegalArgumentException {
+        if(index < 0 || index >= maxChildren) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + (2 * degree) +".");
+        }
+        childrenAddresses[index] = address;
+    }
+
+    public void setLeaf(boolean newStatus) {  //For use in the diskMethods only
+        leaf = newStatus;
+    }
     
         //////////////////////////////////////
         //          Helper Methods          //
@@ -287,13 +345,11 @@ public class BTreeNode {
      */
     private void countTreeObjects() {
         numberOfTreeObjects = 0;
-        for(int i = 0 ; i < maxKeys; i++) {
+        for(int i = 0 ; i < maxTreeObjects; i++) {
             if(treeObjects[i] != null) {
                 numberOfTreeObjects++;
             }
         }
-    }
-
-       
+    }       
         
 }

@@ -1,8 +1,14 @@
 package cs321.btree;
 
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.Buffer;
+import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,12 +19,24 @@ import java.util.List;
  * @author caleb-wells
  */
 public class BTree implements BTreeInterface {
+
+    //BTree variables
+
     private BTreeNode root;
     private int degree;
     private int size = 0;
     private int nodeCount = 0;
     private int height = 0;
-    private String bTreeFile;
+
+    //Disk variables
+
+    private int METADATA_SIZE = Long.BYTES;
+    private long nextDiskAddress = METADATA_SIZE;
+    private FileChannel file;
+    private File fileName;
+    private ByteBuffer buffer;
+    private int nodeSize;
+    private long rootAddress = METADATA_SIZE;
 
     private static final int MINIMAL_DEGREE = 2;
 
@@ -68,9 +86,28 @@ public class BTree implements BTreeInterface {
         BTreeNode newRoot = allocateNode();
         root = newRoot;
         root.setAddress(1);
-        bTreeFile = filepathStr;
         height = 0;
         nodeCount = 1;
+
+        nodeSize = root.getBYTES();
+        buffer = ByteBuffer.allocateDirect(nodeSize);
+
+        fileName = new File(filepathStr);
+        try {
+            if(!fileName.exists()) {
+                fileName.createNewFile();
+                RandomAccessFile dataFile = new RandomAccessFile(fileName, "rw");
+                file = dataFile.getChannel();
+                writeMetaData();
+            } else {
+                RandomAccessFile dataFile = new RandomAccessFile(fileName, "rw");
+                file = dataFile.getChannel();
+                readMetaData();
+                root = diskRead(rootAddress);
+            }
+        } catch (Exception e) {
+            System.err.println(e);
+        }
     }
 
     public BTree(int degree, String filepathStr) {
@@ -78,9 +115,28 @@ public class BTree implements BTreeInterface {
         BTreeNode newRoot = allocateNode();
         newRoot.setAddress(1);
         root = newRoot;
-        bTreeFile = filepathStr;
         height = 0;
         nodeCount = 1;
+
+        nodeSize = root.getBYTES();
+        buffer = ByteBuffer.allocateDirect(nodeSize);
+
+        fileName = new File(filepathStr);
+        try {
+            if(!fileName.exists()) {
+                fileName.createNewFile();
+                RandomAccessFile dataFile = new RandomAccessFile(fileName, "rw");
+                file = dataFile.getChannel();
+                writeMetaData();
+            } else {
+                RandomAccessFile dataFile = new RandomAccessFile(fileName, "rw");
+                file = dataFile.getChannel();
+                readMetaData();
+                root = diskRead(rootAddress);
+            }
+        } catch (Exception e) {
+            System.err.println(e);
+        }
     }
 
         //////////////////////////////////
@@ -188,8 +244,17 @@ public class BTree implements BTreeInterface {
      * @param x the node for which to get the file path
      * @return the file path as a string
      */
+    @Deprecated
     private String getFilePathForNode(BTreeNode x) {
         return "btree_nodes/node_" + x.getAddress() + ".dat";
+    }
+
+    private static void clear(Buffer buffer) {
+        buffer.clear();
+    }
+
+    private static void flip(Buffer buffer) {
+        buffer.flip();
     }
 
     public BTreeNode splitRoot() throws IOException{
@@ -201,6 +266,8 @@ public class BTree implements BTreeInterface {
         root = s;
 
         splitChild(s, 0);
+
+        height++;
 
         return s;
     }
@@ -294,49 +361,61 @@ public class BTree implements BTreeInterface {
             return null;
         }
 
-        try (RandomAccessFile file = new RandomAccessFile("btree_nodes.dat", "r")) {
-            file.seek(diskAddress);
+        file.position(diskAddress);
+        clear(buffer);
 
-            int numberOfKeys = file.readInt();
+        file.read(buffer);
+        flip(buffer);
 
-            boolean isLeaf = file.readBoolean();
+        int n = buffer.getInt();//Will tell us the number of keys and children
 
-            TreeObject[] keys = new TreeObject[numberOfKeys];
-
-            for (int i = 0; i < numberOfKeys; i++) {
-                byte[] keyBytes = new byte[32];
-                file.readFully(keyBytes);
-                String key = new String(keyBytes).trim();
-                long count = file.readLong();
-                keys[i] = new TreeObject(key, count);
-            }
-
-            long[] childrenAddresses = null;
-            if (!isLeaf) {
-                childrenAddresses = new long[numberOfKeys + 1];
-                for (int i = 0; i <= numberOfKeys; i++) {
-                    childrenAddresses[i] = file.readLong();
-                }
-            }
-
-            BTreeNode node = new BTreeNode(degree);
-            //node.setNumberOfKeys(numberOfKeys);
-            //node.setLeaf(isLeaf);
-
-            for (int i = 0; i < numberOfKeys; i++) {
-                node.setTreeObject(i, keys[i]);
-            }
-
-            if (childrenAddresses != null) {
-                for (int i = 0; i <= numberOfKeys; i++) {
-                    if (childrenAddresses[i] != 0) {
-                        node.setChild(i, diskRead(childrenAddresses[i]));
+        TreeObject[] treeObjects = new TreeObject[(degree * 2) -1];
+        for (int i = 0; i < n; i++) {
+            String key = "";
+            boolean endOfString = false;
+            int count = 0;
+            while (!endOfString) {
+                char character = buffer.getChar();
+                if(character == ' ') {
+                    count++;
+                    if(count == 3) {
+                        endOfString = true;
                     }
+                } else {
+                    key += character;
                 }
             }
-
-            return node;
+            long frequency = buffer.getLong();
+            TreeObject treeObject = new TreeObject(key, frequency);
+            treeObjects[i] = treeObject;
         }
+
+        byte flag = buffer.get();
+        boolean leaf = false; //For the purpose of parsing given files.
+        if (flag == 1) {
+            leaf = true;
+        }
+
+        long parent = buffer.getLong();
+        long[] children = new long[degree * 2];
+        for(int i = 0; i < n + 1 && !leaf; i++) {
+            long child = buffer.getLong();
+            children[i] = child;
+        }
+        BTreeNode x = null;
+        try {
+            x = new BTreeNode(degree, treeObjects, false, nextDiskAddress);
+        } catch (Exception e) {
+            System.err.println(e);
+        }
+        x.setParentAddress(parent);
+        for(int i = 0; i < n + 1; i++) {
+            x.setChildAddress(children[i], i);
+        }
+        x.setAddress(diskAddress);
+        x.setLeaf(leaf); //This method should only be used for the diskMethods
+
+        return x;
     }
 
     /**
@@ -344,36 +423,59 @@ public class BTree implements BTreeInterface {
      * @param x - the node to be written to the disk
      */
     private void diskWrite(BTreeNode x) throws IOException {
-        try (RandomAccessFile file = new RandomAccessFile("btree_nodes.dat", "rw")) {
-            file.seek(x.getAddress());
+        file.position(x.getAddress());
+        clear(buffer);
 
-            file.writeInt(x.getNumberOfTreeObjects());
-
-            file.writeBoolean(x.isLeaf());
-
-            for (int i = 0; i < x.getNumberOfTreeObjects(); i++) {
-                String key = x.getTreeObject(i).getKey();
-                long count = x.getTreeObject(i).getCount();
-
-                byte[] keyBytes = key.getBytes();
-                byte[] paddedKey = new byte[32];
-                System.arraycopy(keyBytes, 0, paddedKey, 0, Math.min(keyBytes.length, 32));
-                file.write(paddedKey);
-
-                file.writeLong(count);
+        buffer.putInt(x.getNumberOfTreeObjects());
+        for(int i = 0; i < x.getNumberOfTreeObjects(); i++) {
+            String currentKey = x.getTreeObject(i).getKey();
+            for(int j = 0; j < currentKey.length(); j++) {
+                buffer.putChar(currentKey.charAt(j));
             }
-
-            for (int i = 0; i <= x.getNumberOfTreeObjects(); i++) {
-                if (!x.isLeaf() && x.getChild(i) != null) {
-                    file.writeLong(x.getChild(i).getAddress());
-                } else {
-                    file.writeLong(0);
-                }
+            for(int c = 0; c < 3; c++) {
+                buffer.putChar(' ');
             }
-        } catch (IOException e) {
-            System.err.println("Error writing node to disk: " + e.getMessage());
-            throw e;
+            buffer.putLong(x.getTreeObject(i).getCount());
         }
+
+        if (x.isLeaf()) {
+            buffer.put((byte) 1); 
+        } else {
+            buffer.put((byte) 0);
+        }
+        buffer.putLong(x.getParentAddress());
+        int i = 0;
+        while (x.getChild(i) != null) {
+            buffer.putLong(x.getChild(i).getAddress());
+            i++;
+        }
+
+        flip(buffer);
+        file.write(buffer);
+    }
+
+    public void readMetaData() throws IOException {
+        file.position(0);
+
+        ByteBuffer tmpbuffer = ByteBuffer.allocateDirect(METADATA_SIZE);
+
+        clear(tmpbuffer);
+        file.read(tmpbuffer);
+
+        flip(tmpbuffer);
+        rootAddress = tmpbuffer.getLong();
+    }
+
+    public void writeMetaData() throws IOException {
+        file.position(0);
+
+        ByteBuffer tmpbuffer = ByteBuffer.allocateDirect(METADATA_SIZE);
+
+        clear(tmpbuffer);
+        tmpbuffer.putLong(rootAddress);
+
+        flip(tmpbuffer);
+        file.write(tmpbuffer);
     }
 
         ////////////////////////////////////////////
@@ -469,8 +571,8 @@ public class BTree implements BTreeInterface {
             BTreeNode newNode = new BTreeNode(degree);
 
             nodeCount++;
-            newNode.setAddress(nodeCount);
-
+            newNode.setAddress(nextDiskAddress);
+            nextDiskAddress += nodeSize;
             return newNode;
         }
 }
