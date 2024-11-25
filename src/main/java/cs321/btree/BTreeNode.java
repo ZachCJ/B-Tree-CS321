@@ -3,6 +3,12 @@ package cs321.btree;
 import java.util.Arrays;
 import java.util.Objects;
 
+/**
+ * A class that represents a node in a BTree. A node can be a leaf or an internal node.
+ * @author Zach Johnston
+ * @author Cheikh Lame
+ * @author caleb-wells
+ */
 public class BTreeNode {
 
     private final int degree;
@@ -185,5 +191,21 @@ public class BTreeNode {
         int parentAddressSize = Long.BYTES;
 
         return Integer.BYTES + (maxKeys * keySize) + leafFlagSize + parentAddressSize + (maxChildren * childPointerSize);
+    }
+
+    public int getNumKeys() {
+        return numKeys;
+    }
+
+    public void setNumKeys(int numKeys) {
+        this.numKeys = numKeys;
+    }
+
+    public void setKey(int index, TreeObject key) {
+        keys[index] = key;
+    }
+
+    public TreeObject getKey(int index) {
+        return keys[index];
     }
 }

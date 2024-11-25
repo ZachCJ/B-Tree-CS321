@@ -80,6 +80,9 @@ public class TreeObject implements Comparable<TreeObject> {
 		return key + " " + this.count;
 	}
 
+    public void incrementCount() {
+        count++;
+    }
 
     /**
      * Returns the size of the disk
