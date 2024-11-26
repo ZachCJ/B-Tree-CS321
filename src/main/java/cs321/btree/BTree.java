@@ -33,9 +33,9 @@ public class BTree implements BTreeInterface {
     private RandomAccessFile randomAccessFile;
     private FileChannel fileChannel;
     private ByteBuffer buffer;
-    private static final int METADATA_SIZE = Integer.BYTES * 3 + Long.BYTES * 3; // degree, nodeCount, height, size, rootAddress
+    private static final int METADATA_SIZE = Integer.BYTES * 3 + Long.BYTES * 2; // degree, nodeCount, height, size, rootAddress
     private static final int KEY_SIZE = 32 * Character.BYTES + Long.BYTES; // key (32 chars) + count (long)
-    private static final int NODE_HEADER_SIZE = Integer.BYTES + 1 + Long.BYTES + Long.BYTES; // numKeys + isLeaf + address + parentAddress
+    private static final int NODE_HEADER_SIZE = Integer.BYTES + Byte.BYTES + 3 + Long.BYTES + Long.BYTES;
     private static final int MINIMUM_DEGREE = 2;
     private boolean fileInitialized = false;
 
@@ -51,7 +51,7 @@ public class BTree implements BTreeInterface {
         degree = MINIMUM_DEGREE;
         root = null;
         size = 0;
-        height = -1;
+        height = 0;
         nodeCount = 0;
     }
 
@@ -88,12 +88,12 @@ public class BTree implements BTreeInterface {
     public BTree(int degree, String filePath) {
         this(degree);
         this.filePath = filePath;
-        this.height = 0;
         this.size = 0;
         this.nodeCount = 0;
         this.root = new BTreeNode(degree);
         root.setLeaf(true);
         root.setNumKeys(0);
+        this.height = 0;
         try {
             ensureFileInitialized();
         } catch (IOException e) {
@@ -161,7 +161,6 @@ public class BTree implements BTreeInterface {
         height = metaBuffer.getInt();
         size = metaBuffer.getLong();
         long rootAddress = metaBuffer.getLong();
-        // The degree read from file should match the degree passed in constructor
         if (degree != this.degree) {
             throw new IOException("Degree mismatch in BTree file.");
         }
@@ -229,10 +228,10 @@ public class BTree implements BTreeInterface {
     public int getHeight() {
         try {
             ensureFileInitialized();
+            return height;
         } catch (IOException e) {
-            throw new RuntimeException("Failed to initialize BTree file", e);
+            throw new RuntimeException("Failed to get height", e);
         }
-        return height;
     }
 
     /**
@@ -282,51 +281,52 @@ public class BTree implements BTreeInterface {
 
     private void insertNonFull(BTreeNode x, TreeObject k) throws IOException {
         int i = x.getNumKeys() - 1;
+
+        // First check for duplicates in x
+        for (int j = 0; j < x.getNumKeys(); j++) {
+            if (k.compareTo(x.getKey(j)) == 0) {
+                x.getKey(j).incCount();
+                diskWrite(x);
+                return;
+            }
+        }
+
         if (x.isLeaf()) {
-            // Leaf node insertion
+            // Proceed to insert
             while (i >= 0 && k.compareTo(x.getKey(i)) < 0) {
                 x.setKey(i + 1, x.getKey(i));
                 i--;
             }
-            if (i >= 0 && k.compareTo(x.getKey(i)) == 0) {
-                // Duplicate found
-                x.getKey(i).incCount();
-                diskWrite(x);
-            } else {
-                x.setKey(i + 1, k);
-                x.setNumKeys(x.getNumKeys() + 1);
-                diskWrite(x);
-                // Increment size since we inserted a new unique key
-                size++;
-            }
+            x.setKey(i + 1, k);
+            x.setNumKeys(x.getNumKeys() + 1);
+            diskWrite(x);
+            size++;
         } else {
-            // Non-leaf node
+            // Find the child to insert into
             while (i >= 0 && k.compareTo(x.getKey(i)) < 0) {
                 i--;
             }
             i++;
+
             BTreeNode child = diskRead(x.getChildAddress(i));
 
-            // Check for duplicates in child before splitting
-            TreeObject duplicate = searchRecursive(child, k.getKey());
-            if (duplicate != null) {
-                // Duplicate found in subtree
-                insertNonFull(child, k);
-                return;
+            // Check for duplicates in child node
+            for (int j = 0; j < child.getNumKeys(); j++) {
+                if (k.compareTo(child.getKey(j)) == 0) {
+                    child.getKey(j).incCount();
+                    diskWrite(child);
+                    return;
+                }
             }
 
             if (child.getNumKeys() == 2 * degree - 1) {
                 splitChild(x, i);
-                if (k.compareTo(x.getKey(i)) == 0) {
-                    // Duplicate found in x after split
-                    x.getKey(i).incCount();
-                    diskWrite(x);
-                    return;
-                } else if (k.compareTo(x.getKey(i)) > 0) {
+                if (k.compareTo(x.getKey(i)) > 0) {
                     i++;
                 }
-                child = diskRead(x.getChildAddress(i));
             }
+
+            child = diskRead(x.getChildAddress(i));
             insertNonFull(child, k);
         }
     }
@@ -490,6 +490,7 @@ public class BTree implements BTreeInterface {
         // Read node header
         int numKeys = buffer.getInt();
         boolean isLeaf = buffer.get() == 1;
+        buffer.position(buffer.position() + 3);
         long nodeAddress = buffer.getLong();
         long parentAddress = buffer.getLong();
 
@@ -498,28 +499,28 @@ public class BTree implements BTreeInterface {
         node.setAddress(nodeAddress);
         node.setParentAddress(parentAddress);
 
-        // Read keys
-        for (int i = 0; i < numKeys; i++) {
+        // Read all keys
+        for (int i = 0; i < 2 * degree - 1; i++) {
             char[] keyChars = new char[32];
             for (int j = 0; j < 32; j++) {
                 keyChars[j] = buffer.getChar();
             }
             String key = new String(keyChars).trim();
             long count = buffer.getLong();
-            node.setKey(i, new TreeObject(key, count));
+            if (i < numKeys) {
+                node.setKey(i, new TreeObject(key, count));
+            }
+            // Unused keys are read but not stored
         }
 
-        // Skip unused keys
-        buffer.position(buffer.position() + (2 * degree - 1 - numKeys) * KEY_SIZE);
-
-        // Read children addresses
-        for (int i = 0; i < numKeys + 1; i++) {
+        // Read all children addresses
+        for (int i = 0; i < 2 * degree; i++) {
             long childAddr = buffer.getLong();
-            node.setChildAddress(childAddr, i);
+            if (i < numKeys + 1) {
+                node.setChildAddress(childAddr, i);
+            }
+            // Unused child addresses are read but not stored
         }
-
-        // Skip remaining children addresses
-        buffer.position(buffer.position() + (2 * degree - (numKeys + 1)) * Long.BYTES);
 
         return node;
     }
@@ -537,39 +538,40 @@ public class BTree implements BTreeInterface {
         // Write node header
         buffer.putInt(node.getNumKeys());
         buffer.put((byte) (node.isLeaf() ? 1 : 0));
+        buffer.put(new byte[3]);
         buffer.putLong(node.getAddress());
         buffer.putLong(node.getParentAddress());
 
-        // Write keys
-        for (int i = 0; i < node.getNumKeys(); i++) {
-            TreeObject treeObject = node.getKey(i);
-            String keyStr = treeObject.getKey();
-            char[] keyChars = new char[32];
-            Arrays.fill(keyChars, ' ');
-            keyStr.getChars(0, Math.min(keyStr.length(), 32), keyChars, 0);
-            for (char c : keyChars) {
-                buffer.putChar(c);
+        // Write all keys
+        for (int i = 0; i < 2 * degree - 1; i++) {
+            if (i < node.getNumKeys()) {
+                TreeObject treeObject = node.getKey(i);
+                String keyStr = treeObject.getKey();
+                char[] keyChars = new char[32];
+                Arrays.fill(keyChars, ' ');
+                keyStr.getChars(0, Math.min(keyStr.length(), 32), keyChars, 0);
+                for (char c : keyChars) {
+                    buffer.putChar(c);
+                }
+                buffer.putLong(treeObject.getCount());
+            } else {
+                // Pad unused keys
+                for (int j = 0; j < 32; j++) {
+                    buffer.putChar(' ');
+                }
+                buffer.putLong(0L);
             }
-            buffer.putLong(treeObject.getCount());
         }
 
-        // Pad remaining keys
-        for (int i = node.getNumKeys(); i < 2 * degree - 1; i++) {
-            for (int j = 0; j < 32; j++) {
-                buffer.putChar(' ');
+        // Write all children addresses
+        for (int i = 0; i < 2 * degree; i++) {
+            if (i < node.getNumKeys() + 1) {
+                long childAddr = node.getChildAddress(i);
+                buffer.putLong(childAddr);
+            } else {
+                // Pad unused child addresses
+                buffer.putLong(0L);
             }
-            buffer.putLong(0L);
-        }
-
-        // Write children addresses
-        for (int i = 0; i < node.getNumKeys() + 1; i++) {
-            long childAddr = node.getChildAddress(i);
-            buffer.putLong(childAddr);
-        }
-
-        // Pad remaining children addresses
-        for (int i = node.getNumKeys() + 1; i < 2 * degree; i++) {
-            buffer.putLong(0L);
         }
 
         buffer.flip();
