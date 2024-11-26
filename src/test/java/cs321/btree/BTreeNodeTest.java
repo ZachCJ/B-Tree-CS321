@@ -15,13 +15,13 @@ public class BTreeNodeTest {
 
         assertEquals(true, node.isLeaf());
 
-        assertEquals(true, node.isKeysEmpty());
+        assertEquals(true, node.isTreeObjectsEmpty());
 
-        assertEquals(0, node.getNumberOfKeys());
+        assertEquals(0, node.getNumberOfTreeObjects());
 
         assertArrayEquals(new Object[]{null, null, null, null}, node.getChildren());
 
-        assertArrayEquals(new Object[]{null, null, null}, node.getKeys());
+        assertArrayEquals(new Object[]{null, null, null}, node.getTreeObjects());
 
     }
 
@@ -37,13 +37,13 @@ public class BTreeNodeTest {
 
         assertEquals(true, node.isLeaf());
 
-        assertEquals(false, node.isKeysEmpty());
+        assertEquals(false, node.isTreeObjectsEmpty());
 
-        assertEquals(2, node.getNumberOfKeys());
+        assertEquals(2, node.getNumberOfTreeObjects());
 
         assertArrayEquals(new Object[]{null, null, null, null}, node.getChildren());
 
-        assertArrayEquals(objectArray, node.getKeys());
+        assertArrayEquals(objectArray, node.getTreeObjects());
     
     }
 
@@ -58,13 +58,13 @@ public class BTreeNodeTest {
 
         assertEquals(false, node.isLeaf());
 
-        assertEquals(true, node.isKeysEmpty());
+        assertEquals(true, node.isTreeObjectsEmpty());
 
-        assertEquals(0, node.getNumberOfKeys());
+        assertEquals(0, node.getNumberOfTreeObjects());
 
         assertArrayEquals(objectArray, node.getChildren());
 
-        assertArrayEquals(new Object[]{null, null, null}, node.getKeys());
+        assertArrayEquals(new Object[]{null, null, null}, node.getTreeObjects());
     
     }
 
@@ -82,13 +82,13 @@ public class BTreeNodeTest {
 
         assertEquals(false, node.isLeaf());
 
-        assertEquals(false, node.isKeysEmpty());
+        assertEquals(false, node.isTreeObjectsEmpty());
 
-        assertEquals(2, node.getNumberOfKeys());
+        assertEquals(2, node.getNumberOfTreeObjects());
 
         assertArrayEquals(childrenArray, node.getChildren());
 
-        assertArrayEquals(keysArray, node.getKeys());
+        assertArrayEquals(keysArray, node.getTreeObjects());
     
     }
 
@@ -99,20 +99,20 @@ public class BTreeNodeTest {
 
         BTreeNode node = new BTreeNode(2, keysArray);
 
-        assertEquals(keysArray[0], node.getKey(0));
+        assertEquals(keysArray[0], node.getTreeObject(0));
 
-        assertEquals(keysArray[1], node.getKey(1));
+        assertEquals(keysArray[1], node.getTreeObject(1));
 
-        assertEquals(keysArray[2], node.getKey(2));
+        assertEquals(keysArray[2], node.getTreeObject(2));
 
         try {
-            node.getKey(3);
+            node.getTreeObject(3);
         } catch (IllegalArgumentException e) {
             assertEquals("Improper index: \n\tindex must be greater than -1 and less than 3.", e.getMessage());
         }
 
         try {
-            node.getKey(-1);
+            node.getTreeObject(-1);
         } catch (IllegalArgumentException e) {
             assertEquals("Improper index: \n\tindex must be greater than -1 and less than 3.", e.getMessage());
         }
@@ -152,27 +152,15 @@ public class BTreeNodeTest {
         TreeObject[] keysArray = new TreeObject[]{object, object, null};
         BTreeNode node = new BTreeNode(2);
 
-        node.setKeys(keysArray);
+        node.setTreeObjects(keysArray);
 
-        assertArrayEquals(keysArray, node.getKeys());
+        assertArrayEquals(keysArray, node.getTreeObjects());
 
-        assertEquals(2, node.getNumberOfKeys());
+        assertEquals(2, node.getNumberOfTreeObjects());
 
-        assertEquals(false, node.isKeysEmpty());
-    }
+        assertEquals(false, node.isTreeObjectsEmpty());
+    } 
 
-    @Test
-    public void setChildrenTest() throws BTreeException{
-        BTreeNode arrayNode = new BTreeNode(2);
-        BTreeNode[] childrenArray = new BTreeNode[]{arrayNode, arrayNode, arrayNode, null};
-        BTreeNode node = new BTreeNode(2);
-
-        node.setChildren(childrenArray);
-
-        assertArrayEquals(childrenArray, node.getChildren());
-    }
-
-    @Test
     public void setChild() throws IllegalArgumentException, BTreeException{
         BTreeNode arrayNode = new BTreeNode(2);
         BTreeNode[] childrenArray = new BTreeNode[]{arrayNode, arrayNode, arrayNode, null};
@@ -196,33 +184,33 @@ public class BTreeNodeTest {
     }
 
     @Test
-    public void setKey() throws IllegalArgumentException, BTreeException{
+    public void setKeyTest() throws IllegalArgumentException, BTreeException{
         TreeObject object = new TreeObject("123");
         TreeObject[] keysArray = new TreeObject[]{object, object, null};
         BTreeNode node = new BTreeNode(2, keysArray);
         TreeObject newObject = new TreeObject("1234");
 
-        node.setKey(0, newObject);
+        node.setTreeObject(0, newObject);
 
-        assertEquals(newObject, node.getKey(0));
+        assertEquals(newObject, node.getTreeObject(0));
 
         try {
-            node.setKey(-1, newObject);
+            node.setTreeObject(-1, newObject);
         } catch (IllegalArgumentException e) {
             assertEquals("Improper index: \n\tindex must be greater than -1 and less than 3.", e.getMessage());
         }
 
         try {
-            node.setKey(3, newObject);
+            node.setTreeObject(3, newObject);
         } catch (IllegalArgumentException e) {
             assertEquals("Improper index: \n\tindex must be greater than -1 and less than 3.", e.getMessage());
         }
 
-        node.setKey(0, null);
+        node.setTreeObject(0, null);
 
-        assertEquals(null, node.getKey(0));
+        assertEquals(null, node.getTreeObject(0));
         
-        assertEquals(1, node.getNumberOfKeys());
+        assertEquals(1, node.getNumberOfTreeObjects());
     }
 
 

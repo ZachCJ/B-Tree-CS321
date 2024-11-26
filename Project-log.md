@@ -23,8 +23,16 @@
 
 # Sprint 2 (November 21st, Sunday 2023 - November 27th, Saturday 2023)
 1. Closes #20 and #40 887788d28f094e859948bd4582c4fd25b8ec4814 `Cheikh Lame`
+2. Closes #15 a9a30fee32ec74b261c47ab267316306f2e7d3d1 `Zach Johnston`
+3. Closes #18 f02d676237ec387b96d7c96139f24b093b2477fa `Zach Johnston`
+4. Closes #17 10524567746cb984fbda471524bbc14af5c6e889 `Zach Johnston` and `Caleb Wells`
+5. Closes #38 64bbc17dd524bda27a8b24fd1720c401a940b362 `Zach Johnston`
+6. Closes #26 and #42 7660f5cf193b2034105f759ed7c013582816cdc5 `Zach Johnston`
+7. 
+
 # Sprint 3 (November 28th, Sunday 2023 - December 4th, Saturday 2023)
 TBD
+
 # Sprint 4 (December 5th, Sunday 2023 - December 12th, Sunday 2023)
 TBD
 

@@ -1,317 +1,211 @@
 package cs321.btree;
 
+import java.util.Arrays;
+import java.util.Objects;
+
+/**
+ * A class that represents a node in a BTree. A node can be a leaf or an internal node.
+ * @author Zach Johnston
+ * @author Cheikh Lame
+ * @author caleb-wells
+ */
 public class BTreeNode {
 
-    private TreeObject[] keys;
-    private BTreeNode[] children;
-
     private final int degree;
-    private final int maxKeys;
-    private final int maxChildren;
-
-    //Internally maintained variables
-    private boolean leaf;
-    private int numberOfKeys;
+    private final TreeObject[] keys;
+    private final BTreeNode[] children;
+    private int numKeys;
+    private boolean isLeaf;
     private long address;
+    private long parentAddress;
+    private final long[] childrenAddresses;
 
-
-        //////////////////////////////
-        //      Constructors        //
-        //////////////////////////////
-    
     public BTreeNode(int degree) {
-        leaf = true; //Default
         this.degree = degree;
-        maxKeys = (2 * degree) - 1;
-        maxChildren = (2 * degree);
-        numberOfKeys = 0;
-        address = -1;
-        keys = new TreeObject[maxKeys];
-        children = new BTreeNode[maxChildren];
+        this.keys = new TreeObject[2 * degree - 1];
+        this.children = new BTreeNode[2 * degree];
+        this.childrenAddresses = new long[2 * degree];
+        this.numKeys = 0;
+        this.isLeaf = true;
     }
 
-    public BTreeNode(int degree, TreeObject[] keys) throws BTreeException {
+    public BTreeNode(int degree, TreeObject[] keys) {
         this(degree);
-        if ( maxKeys >= keys.length) {
-            System.arraycopy(keys, 0, this.keys, 0, keys.length);
-        } else {
-            throw new BTreeException("Too many keys");
-        }
-        countKeys();
+        int lengthToCopy = Math.min(keys.length, this.keys.length);
+        System.arraycopy(keys, 0, this.keys, 0, lengthToCopy);
+        this.numKeys = (int) Arrays.stream(this.keys).filter(Objects::nonNull).count();
+        this.isLeaf = true;
     }
 
-    public BTreeNode(int degree, BTreeNode[] children) throws BTreeException {
+    public BTreeNode(int degree, BTreeNode[] children) {
         this(degree);
-
-        if ( maxChildren >= children.length) {
-            System.arraycopy(children, 0, this.children, 0, children.length);
-        } else {
-            throw new BTreeException("Too many children");
-        }
-
-        if(isChildrenEmpty()) {
-            leaf = true;
-        } else {
-            leaf = false;
-        }
+        int lengthToCopy = Math.min(children.length, this.children.length);
+        System.arraycopy(children, 0, this.children, 0, lengthToCopy);
+        this.isLeaf = false; // A node with children is not a leaf
     }
 
-    public BTreeNode(int degree, TreeObject[] keys, BTreeNode[] children) throws BTreeException {
-        this(degree, keys); 
+    public BTreeNode(int degree, TreeObject[] keys, BTreeNode[] children) {
+        this(degree);
+        // Copy keys
+        int keysLengthToCopy = Math.min(keys.length, this.keys.length);
+        System.arraycopy(keys, 0, this.keys, 0, keysLengthToCopy);
 
-        if ( maxChildren >= children.length) {
-            System.arraycopy(children, 0, this.children, 0, children.length);
-        } else {
-            throw new BTreeException("Too many children");
-        }
+        // Copy children
+        int childrenLengthToCopy = Math.min(children.length, this.children.length);
+        System.arraycopy(children, 0, this.children, 0, childrenLengthToCopy);
 
-        if(isChildrenEmpty()) {
-            leaf = true;
-        } else {
-            leaf = false;
-        }
+        // Update numKeys
+        this.numKeys = (int) Arrays.stream(this.keys).filter(Objects::nonNull).count();
+        this.isLeaf = false; // A node with children is not a leaf
     }
 
-        //////////////////////////////////
-        //          Get Methods         //
-        //////////////////////////////////
-
-    /**
-     * Gives the keys array for the node
-     * 
-     * @return - The key array
-     */
-    public TreeObject[] getKeys() {
-        return keys;
-    }
-
-    /**
-     * Gives a target key for the index enterred
-     * 
-     * @param index - the index of the target key in the keys array
-     * @return - the key at the specified index, it can be null
-     * @throws IllegalArgumentException - thrown when the index is not in proper range
-     */
-    public TreeObject getKey(int index) throws IllegalArgumentException{
-        if(index < 0 || index >= maxKeys) {
-            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + maxKeys +".");
+    // Getters and setters for keys
+    public TreeObject getTreeObject(int index) {
+        if (index < 0 || index >= this.keys.length) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + this.keys.length + ".");
         }
+
         return keys[index];
     }
 
-    /**
-     * Gives the children array
-     * 
-     * @return the children array
-     */
+    public void setTreeObject(int index, TreeObject obj) {
+        if (index < 0 || index >= this.keys.length) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + this.keys.length + ".");
+        }
+
+        keys[index] = obj;
+
+        if (obj != null) {
+            numKeys = Math.max(numKeys, index + 1);
+        } else {
+            // Recalculate numKeys
+            numKeys = (int) Arrays.stream(this.keys).filter(Objects::nonNull).count();
+        }
+    }
+
+    public void setTreeObjects(TreeObject[] treeObjects) {
+        int lengthToCopy = Math.min(treeObjects.length, this.keys.length);
+        System.arraycopy(treeObjects, 0, this.keys, 0, lengthToCopy);
+
+        // Clear remaining slots if any
+        for (int i = lengthToCopy; i < this.keys.length; i++) {
+            this.keys[i] = null;
+        }
+
+        this.numKeys = (int) Arrays.stream(this.keys).filter(Objects::nonNull).count();
+    }
+
+    public int getNumberOfTreeObjects() {
+        return numKeys;
+    }
+
+    public void setNumberOfTreeObjects(int numKeys) {
+        this.numKeys = numKeys;
+    }
+
+    // Getters and setters for children
+    public BTreeNode getChild(int index) {
+        if (index < 0 || index >= this.children.length) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + this.children.length + ".");
+        }
+
+        return children[index];
+    }
+
+    public void setChild(int index, BTreeNode child) {
+        if (index < 0 || index >= this.children.length) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + this.children.length + ".");
+        }
+
+        children[index] = child;
+
+        if (child != null) {
+            childrenAddresses[index] = child.getAddress();
+            child.setParentAddress(this.address);
+            this.isLeaf = false; // If we have children, this node is not a leaf
+        }
+    }
+
+    public long getChildAddress(int index) {
+        if (index < 0 || index >= this.childrenAddresses.length) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + this.childrenAddresses.length + ".");
+        }
+
+        return childrenAddresses[index];
+    }
+
+    public void setChildAddress(long address, int index) {
+        if (index < 0 || index >= this.childrenAddresses.length) {
+            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + this.childrenAddresses.length + ".");
+        }
+
+        childrenAddresses[index] = address;
+    }
+
     public BTreeNode[] getChildren() {
         return children;
     }
 
-    /**
-     * Gives a target child for the index enterred
-     * 
-     * @param index - the index of the target key in the keys array
-     * @return - the child at the specified index, it can be null
-     * @throws IllegalArgumentException - thrown when the index is not in proper range
-     */
-    public BTreeNode getChild(int index) throws IllegalArgumentException{
-        if(index < 0 || index >= maxChildren) {
-            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + maxChildren +".");
-        }
-        return children[index]; 
+    public TreeObject[] getTreeObjects() {
+        return keys;
     }
 
-    /**
-     * Tells whether the node is a leaf or not
-     * 
-     * @return - the leaf value
-     */
     public boolean isLeaf() {
-        return leaf;
+        return isLeaf;
     }
 
-    /**
-     * Gives the degree enterred for the node
-     * 
-     * @return - the degree value
-     */
+    public void setLeaf(boolean isLeaf) {
+        this.isLeaf = isLeaf;
+    }
+
     public int getDegree() {
         return degree;
     }
 
-    /**
-     * Tells whether keys is all null
-     * 
-     * @return - true is keys is all null, false if not.
-     */
-    public boolean isKeysEmpty() {
-        if(numberOfKeys == 0) {
-            return true;
-        }
-        return false;
-    }
-
-    public int getNumberOfKeys() {
-        return numberOfKeys;
+    public boolean isTreeObjectsEmpty() {
+        return numKeys == 0;
     }
 
     public long getAddress() {
         return address;
     }
 
-
-        //////////////////////////////////
-        //          Set Methods         //
-        //////////////////////////////////
-
-    /**
-     * Sets the keys array to newKeys as long as newKeys doesn't violate the max allowed keys
-     *          The methods returns the previous keys array
-     * 
-     * @param newKeys - a TreeObject array that contains a new array of keys
-     * @return - the old array of keys
-     * @throws BTreeException - thrown if the newKeys array exceeds the max allowed keys
-     */
-    public TreeObject[] setKeys(TreeObject[] newKeys) throws BTreeException{
-        TreeObject[] oldKeys = keys;
-        if ( maxKeys >= newKeys.length) {
-            System.arraycopy(newKeys, 0, keys, 0, newKeys.length);
-        } else {
-            throw new BTreeException("Too many keys");
-        }
-        countKeys();
-        return oldKeys;
-    }
-
-    /**
-     * Sets an index of keys to a new Key
-     *      Returns the key that was in the index before
-     *      index must be within bounds
-     * 
-     * @param index - an int that represents the index of the target key in keys
-     * @param newKey - a TreeObject that will replace the key at index in keys
-     * @return - the old key at the specified index in keys
-     * @throws IllegalArgumentException - thrown if the index is not within bounds
-     */
-    public TreeObject setKey(int index, TreeObject newKey) throws IllegalArgumentException{
-        if(index < 0 || index >= maxKeys) {
-            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + ((2 * degree) - 1) +".");
-        }
-        TreeObject oldKey = keys[index];
-        keys[index] = newKey;
-
-        if(oldKey == null && newKey != null) {
-            numberOfKeys++;
-        } else if (oldKey != null && newKey == null) {
-            numberOfKeys--;
-        }
-
-        return oldKey;
-    }
-
-    /**
-     * Sets the children array to newChildren as long as newChildren doesn't violate the max allowed children
-     *          The methods returns the previous children array
-     * 
-     * @param newKeys - a BTreeNode array that contains a new array of children
-     * @return - the old array of children
-     * @throws BTreeException - thrown if the newChildren array exceeds the max allowed children
-     */
-    public BTreeNode[] setChildren(BTreeNode[] newChildren) throws BTreeException {
-        BTreeNode[] oldChildren = children;
-        if ( maxChildren >= newChildren.length) {
-            System.arraycopy(newChildren, 0, children, 0, newChildren.length);
-        } else {
-            throw new BTreeException("Too many children");
-        }
-
-        if(isChildrenEmpty()) {
-            leaf = true;
-        } else {
-            leaf = false;
-        }
-        return oldChildren;
-    }
-
-    /**
-     * Sets an index of children to a new child
-     *      Returns the child that was in the index before
-     *      index must be within bounds
-     * 
-     * @param index - an int that represents the index of the target child in children
-     * @param newChild - a BTreeNode that will replace the child at index in children
-     * @return - the old child at the specified index in children
-     * @throws IllegalArgumentException - thrown if the index is not within bounds
-     */
-    public BTreeNode setChild(int index, BTreeNode newChild) throws IllegalArgumentException {
-        if(index < 0 || index >= maxChildren) {
-            throw new IllegalArgumentException("Improper index: \n\tindex must be greater than -1 and less than " + (2 * degree) +".");
-        }
-        BTreeNode oldChild = children[index];
-        children[index] = newChild;
-        if(isChildrenEmpty()) {
-            leaf = true;
-        } else {
-            leaf = false;
-        }
-        return oldChild;
-    }
-
-    /**
-     * Sets the number of keys per node
-     * 
-     * @param n - an int that represents how many keys can be inserted per node
-     */
-    public void setNumberOfKeys(int n){
-        numberOfKeys = n;
-    }
-
-    /**
-     * Sets the leaf of a node
-     * @param isLeaf - sets if the node is a leaf or not
-     */
-    public void setLeaf(boolean isLeaf) {
-        this.leaf = isLeaf;
-    }
-
-    public void setAddress(long address){
+    public void setAddress(long address) {
         this.address = address;
     }
-    
 
-        //////////////////////////////////////
-        //          Helper Methods          //
-        //////////////////////////////////////
-
-    /**
-     * Tells whether children is all null
-     *      A helper method to maintaining the status of leaf
-     * 
-     * @return - true is children is all null, false if not.
-     */
-    private boolean isChildrenEmpty() {
-        for(int i = 0 ; i < maxChildren; i++) {
-            if(children[i] != null) {
-                return false;
-            }
-        }
-        return true;
+    public long getParentAddress() {
+        return parentAddress;
     }
 
-    /**
-     * 
-     * @return
-     */
-    private void countKeys() {
-        numberOfKeys = 0;
-        for(int i = 0 ; i < maxKeys; i++) {
-            if(keys[i] != null) {
-                numberOfKeys++;
-            }
-        }
+    public void setParentAddress(long parentAddress) {
+        this.parentAddress = parentAddress;
     }
 
-       
-        
+    public int getBYTES() {
+        int keySize = (32 * Character.BYTES) + Long.BYTES;
+        int maxKeys = 2 * degree - 1;
+        int childPointerSize = Long.BYTES;
+        int maxChildren = 2 * degree;
+        int leafFlagSize = 1;
+        int parentAddressSize = Long.BYTES;
+
+        return Integer.BYTES + (maxKeys * keySize) + leafFlagSize + parentAddressSize + (maxChildren * childPointerSize);
+    }
+
+    public int getNumKeys() {
+        return numKeys;
+    }
+
+    public void setNumKeys(int numKeys) {
+        this.numKeys = numKeys;
+    }
+
+    public void setKey(int index, TreeObject key) {
+        keys[index] = key;
+    }
+
+    public TreeObject getKey(int index) {
+        return keys[index];
+    }
 }
