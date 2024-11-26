@@ -12,6 +12,7 @@
 3. Closes #3 commit 957b8c7c06ed83cf2d69458229d4c5e81e874d50 `Zach Johnston`
 4. Add insert method to BTree 1353bf550610b95c928a6ef7297be6490499df4c `Cheikh Lame`
 5. Closes #4 67f0441f712d5af98ad9d3a8d8cf2c4866593d1a `Cheikh Lame`
+6. Add SSHSearchBTree commit a66efd0ef4f57a6cc8d3e1e8e7e98cac957d3fb8 `calebwells`
 
 
 **Examples**
