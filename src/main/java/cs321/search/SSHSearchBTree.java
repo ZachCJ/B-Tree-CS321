@@ -76,9 +76,7 @@ public class SSHSearchBTree {
 			}
 		} catch (IOException e) {
 			System.err.println("Error accessing BTree file: " + e.getMessage());
-		} catch (BTreeException e) {
-            throw new RuntimeException(e);
-        }
+		}
     }
 
 	/**
