@@ -598,7 +598,7 @@ public class BTree implements BTreeInterface {
         }
     }
 
-    private void inOrderTraversal(BTreeNode node, List<TreeObject> list) throws IOException {
+    public void inOrderTraversal(BTreeNode node, List<TreeObject> list) throws IOException {
         if (node.isLeaf()) {
             for (int i = 0; i < node.getNumKeys(); i++) {
                 list.add(node.getKey(i));
@@ -646,5 +646,9 @@ public class BTree implements BTreeInterface {
         if (randomAccessFile != null) {
             randomAccessFile.close();
         }
+    }
+
+    public BTreeNode getRoot() {
+        return root;
     }
 }
