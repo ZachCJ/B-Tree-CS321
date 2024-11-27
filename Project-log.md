@@ -12,14 +12,6 @@
 3. Closes #3 commit 957b8c7c06ed83cf2d69458229d4c5e81e874d50 `Zach Johnston`
 4. Add insert method to BTree 1353bf550610b95c928a6ef7297be6490499df4c `Cheikh Lame`
 5. Closes #4 67f0441f712d5af98ad9d3a8d8cf2c4866593d1a `Cheikh Lame`
-6. Add SSHSearchBTree commit a66efd0ef4f57a6cc8d3e1e8e7e98cac957d3fb8 `calebwells`
-
-
-**Examples**
-1. Closes #9 commit adbc94690fa5ecf2912a055f634a6e24b4da8fbe `(studentA)`
-4. Closes #10 commit 515746a2378c782496af8b1cee9bc6036b176603 `(studentB)`
-7. Closes #8 commit 3c94cdbf15eb4abccf951910163b574b77883bf8 `(studentC)`
-8. Create Project-log.md (this file!) commit 7ae23e9e2a9857a2f99e5091e137c8c440db9f8a `(studentA)`
 
 # Sprint 2 (November 21st, Sunday 2023 - November 27th, Saturday 2023)
 1. Closes #20 and #40 887788d28f094e859948bd4582c4fd25b8ec4814 `Cheikh Lame`
@@ -28,7 +20,10 @@
 4. Closes #17 10524567746cb984fbda471524bbc14af5c6e889 `Zach Johnston` and `Caleb Wells`
 5. Closes #38 64bbc17dd524bda27a8b24fd1720c401a940b362 `Zach Johnston`
 6. Closes #26 and #42 7660f5cf193b2034105f759ed7c013582816cdc5 `Zach Johnston`
-7. 
+7. Add SSHSearchBTree commit a66efd0ef4f57a6cc8d3e1e8e7e98cac957d3fb8 `calebwells`
+8. Add tests for SSHCreateBTree commit 3a6dae6e6f6081dab1ab20243555182d54c63048 `calebwells`
+9. Write SSHCreateBTree class commit 3a6dae6e6f6081dab1ab20243555182d54c63048 `calebwells`
+10. Correct errors in BTree so it passes 15/16 tests commit 193eea804c9b5ca2d18a9bcd27a954ac7b19a5b9 `calebwells`
 
 # Sprint 3 (November 28th, Sunday 2023 - December 4th, Saturday 2023)
 TBD
