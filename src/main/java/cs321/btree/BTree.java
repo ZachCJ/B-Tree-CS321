@@ -101,80 +101,6 @@ public class BTree implements BTreeInterface {
         }
     }
 
-    // Ensure file is initialized
-    private void ensureFileInitialized() throws IOException {
-        if (fileInitialized) {
-            return;
-        }
-        openFile();
-        File file = new File(filePath);
-        if (file.exists() && file.length() > 0) {
-            // Read existing BTree from file
-            readMetadata();
-            root = diskRead(getRootAddress());
-        } else {
-            // Create new BTree
-            root.setAddress(METADATA_SIZE);
-            nodeCount = 1;
-            diskWrite(root);
-            writeMetadata();
-        }
-        fileInitialized = true;
-    }
-
-    // Open the file and initialize the buffer
-    private void openFile() throws IOException {
-        randomAccessFile = new RandomAccessFile(filePath, "rw");
-        fileChannel = randomAccessFile.getChannel();
-        buffer = ByteBuffer.allocateDirect(getNodeSize());
-    }
-
-    // Get the size of a node in bytes
-    private int getNodeSize() {
-        int keySize = KEY_SIZE;
-        int maxKeys = 2 * degree - 1;
-        int childPointerSize = Long.BYTES;
-        int maxChildren = 2 * degree;
-        return NODE_HEADER_SIZE + (maxKeys * keySize) + (maxChildren * childPointerSize);
-    }
-
-    // Metadata methods
-    private void writeMetadata() throws IOException {
-        fileChannel.position(0);
-        ByteBuffer metaBuffer = ByteBuffer.allocateDirect(METADATA_SIZE);
-        metaBuffer.putInt(degree);
-        metaBuffer.putInt(nodeCount);
-        metaBuffer.putInt(height);
-        metaBuffer.putLong(size);
-        metaBuffer.putLong(root.getAddress());
-        metaBuffer.flip();
-        fileChannel.write(metaBuffer);
-    }
-
-    private void readMetadata() throws IOException {
-        fileChannel.position(0);
-        ByteBuffer metaBuffer = ByteBuffer.allocateDirect(METADATA_SIZE);
-        fileChannel.read(metaBuffer);
-        metaBuffer.flip();
-        degree = metaBuffer.getInt();
-        nodeCount = metaBuffer.getInt();
-        height = metaBuffer.getInt();
-        size = metaBuffer.getLong();
-        long rootAddress = metaBuffer.getLong();
-        if (degree != this.degree) {
-            throw new IOException("Degree mismatch in BTree file.");
-        }
-        root = diskRead(rootAddress);
-    }
-
-    private long getRootAddress() throws IOException {
-        fileChannel.position(Integer.BYTES * 3 + Long.BYTES * 1); // Position after degree, nodeCount, height
-        ByteBuffer addrBuffer = ByteBuffer.allocateDirect(Long.BYTES);
-        fileChannel.read(addrBuffer);
-        addrBuffer.flip();
-        return addrBuffer.getLong();
-    }
-
     //////////////////////////////////
     //          Get Methods         //
     //////////////////////////////////
@@ -247,6 +173,36 @@ public class BTree implements BTreeInterface {
             inOrderTraversalForKeys(root, sortedKeys);
         }
         return sortedKeys.toArray(new String[0]);
+    }
+
+    // Get the size of a node in bytes
+    private int getNodeSize() {
+        int keySize = KEY_SIZE;
+        int maxKeys = 2 * degree - 1;
+        int childPointerSize = Long.BYTES;
+        int maxChildren = 2 * degree;
+        return NODE_HEADER_SIZE + (maxKeys * keySize) + (maxChildren * childPointerSize);
+    }
+
+    private long getRootAddress() throws IOException {
+        fileChannel.position(Integer.BYTES * 3 + Long.BYTES * 1); // Position after degree, nodeCount, height
+        ByteBuffer addrBuffer = ByteBuffer.allocateDirect(Long.BYTES);
+        fileChannel.read(addrBuffer);
+        flipBuffer(addrBuffer);
+        return addrBuffer.getLong();
+    }
+
+    /**
+     * Searches for a sequence in the BTree.
+     *
+     * @param key the key value to search for
+     * @return the TreeObject if found, otherwise null
+     * @throws IOException if an I/O error occurs
+     */
+    @Override
+    public TreeObject search(String key) throws IOException {
+        ensureFileInitialized();
+        return searchRecursive(root, key);
     }
 
     //////////////////////////////////
@@ -407,17 +363,44 @@ public class BTree implements BTreeInterface {
         buffer.clear();
     }
 
-    /**
-     * Searches for a sequence in the BTree.
-     *
-     * @param key the key value to search for
-     * @return the TreeObject if found, otherwise null
-     * @throws IOException if an I/O error occurs
-     */
-    @Override
-    public TreeObject search(String key) throws IOException {
-        ensureFileInitialized();
-        return searchRecursive(root, key);
+    private static void flipBuffer(Buffer buffer) {
+        buffer.flip();
+    }
+
+    private static void setBufferPosition(Buffer buffer, int newPosition) {
+        buffer.position(newPosition);
+    }
+
+    private static int getBufferPosition(Buffer buffer) {
+        return buffer.position();
+    }
+
+    // Ensure file is initialized
+    private void ensureFileInitialized() throws IOException {
+        if (fileInitialized) {
+            return;
+        }
+        openFile();
+        File file = new File(filePath);
+        if (file.exists() && file.length() > 0) {
+            // Read existing BTree from file
+            readMetadata();
+            root = diskRead(getRootAddress());
+        } else {
+            // Create new BTree
+            root.setAddress(METADATA_SIZE);
+            nodeCount = 1;
+            diskWrite(root);
+            writeMetadata();
+        }
+        fileInitialized = true;
+    }
+    
+    // Open the file and initialize the buffer
+    private void openFile() throws IOException {
+        randomAccessFile = new RandomAccessFile(filePath, "rw");
+        fileChannel = randomAccessFile.getChannel();
+        buffer = ByteBuffer.allocateDirect(getNodeSize());
     }
 
     private TreeObject searchRecursive(BTreeNode x, String key) throws IOException {
@@ -482,7 +465,7 @@ public class BTree implements BTreeInterface {
         fileChannel.position(address);
         clearBuffer(buffer);
         fileChannel.read(buffer);
-        buffer.flip();
+        flipBuffer(buffer);
 
         BTreeNode node = new BTreeNode(degree);
         node.setAddress(address);
@@ -490,7 +473,7 @@ public class BTree implements BTreeInterface {
         // Read node header
         int numKeys = buffer.getInt();
         boolean isLeaf = buffer.get() == 1;
-        buffer.position(buffer.position() + 3);
+        setBufferPosition(buffer, getBufferPosition(buffer) + 3);
         long nodeAddress = buffer.getLong();
         long parentAddress = buffer.getLong();
 
@@ -574,8 +557,37 @@ public class BTree implements BTreeInterface {
             }
         }
 
-        buffer.flip();
+        flipBuffer(buffer);
         fileChannel.write(buffer);
+    }
+
+    // Metadata methods
+    private void writeMetadata() throws IOException {
+        fileChannel.position(0);
+        ByteBuffer metaBuffer = ByteBuffer.allocateDirect(METADATA_SIZE);
+        metaBuffer.putInt(degree);
+        metaBuffer.putInt(nodeCount);
+        metaBuffer.putInt(height);
+        metaBuffer.putLong(size);
+        metaBuffer.putLong(root.getAddress());
+        flipBuffer(metaBuffer);
+        fileChannel.write(metaBuffer);
+    }
+
+    private void readMetadata() throws IOException {
+        fileChannel.position(0);
+        ByteBuffer metaBuffer = ByteBuffer.allocateDirect(METADATA_SIZE);
+        fileChannel.read(metaBuffer);
+        flipBuffer(metaBuffer);
+        degree = metaBuffer.getInt();
+        nodeCount = metaBuffer.getInt();
+        height = metaBuffer.getInt();
+        size = metaBuffer.getLong();
+        long rootAddress = metaBuffer.getLong();
+        if (degree != this.degree) {
+            throw new IOException("Degree mismatch in BTree file.");
+        }
+        root = diskRead(rootAddress);
     }
 
     ////////////////////////////////////////////
