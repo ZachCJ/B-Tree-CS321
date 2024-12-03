@@ -1,6 +1,7 @@
 build
 .idea
-.gradle
+.gradle/*
+gradle/
 src/main/java/cs321/btree/BTree.class
 src/main/java/cs321/btree/BTreeException.class
 src/main/java/cs321/btree/BTreeInterface.class
