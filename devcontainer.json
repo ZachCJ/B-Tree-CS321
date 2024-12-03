@@ -1,0 +1,22 @@
+{
+    "name": "Java Dev Container",
+    "image": "mcr.microsoft.com/vscode/devcontainers/java:0-17",
+    "features": {
+        "ghcr.io/devcontainers/features/java:1": {
+            "version": "17"
+        }
+    },
+    "postCreateCommand": "./gradlew build",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "vscjava.vscode-java-pack",
+                "vscjava.vscode-gradle"
+            ],
+            "settings": {
+                "java.configuration.updateBuildConfiguration": "automatic"
+            }
+        }
+    },
+    "runArgs": ["--init"]
+}
