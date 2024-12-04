@@ -4,6 +4,9 @@
     "features": {
         "ghcr.io/devcontainers/features/java:1": {
             "version": "17"
+        },
+        "ghcr.io/devcontainers-extra/features/gradle-sdkman:2": {
+            "version": "8.11"
         }
     },
     "postCreateCommand": "./gradlew build",
