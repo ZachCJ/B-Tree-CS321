@@ -14,6 +14,21 @@ import java.util.List;
  */
 public class SSHCreateBTree {
 
+    enum keyType {
+        accepted_IP,
+        accepted_Time,
+        failed_IP,
+        failed_Time,
+        invalid_IP,
+        invalid_Time,
+        reverseAddress_IP,
+        reverseAddress_Time,
+        user_IP
+    }
+
+    private static BTree SSHLogTree;
+    private static keyType type;
+
     /**
      * Main driver of the program.
      *
@@ -32,6 +47,8 @@ public class SSHCreateBTree {
             String treeType = myArgs.getTreeType();
             int debugLevel = myArgs.getDebugLevel();
             boolean outputToDatabase = myArgs.isOutputToDatabase();
+
+            type = convertTreeType(treeType);
 
             // Generate BTree file name
             String btreeFileName = sshFileName + ".ssh.btree." + treeType + "." + degree;
@@ -97,15 +114,65 @@ public class SSHCreateBTree {
         reader.close();
     }
 
+    private static String parseSSHLogLine(String line) {
+        String key = "";
+        String IP = parseSSHLogLineIP(line);
+        String time;
+        String temp;
+        switch (type) {
+            case accepted_IP:
+                temp = parseSSHLogLineAccepted(line);
+                if(IP == null || temp == null) {
+                    return null;
+                }
+                break;
+            case accepted_Time:
+
+                break;
+            case failed_IP:
+                if(IP == null) {
+                    return null;
+                }
+                break;
+            case failed_Time:
+
+                break;
+            case invalid_IP:
+                if(IP == null) {
+                    return null;
+                }
+                break;
+            case invalid_Time:
+
+                break;
+            case reverseAddress_IP:
+                if(IP == null) {
+                    return null;
+                }
+                break;
+            case reverseAddress_Time:
+
+                break;
+            case user_IP:
+                if(IP == null) {
+                    return null;
+                }
+                break;
+            default:
+                return null;
+        }
+        return key;
+    }
+
     /**
      * Parses a line from the SSH log file to extract a key.
      *
      * @param line The line to parse
-     * @return The extracted key, or null if no key is found
+     * @return The extracted IP, or null if no IP is found
      */
-    private static String parseSSHLogLine(String line) {
+    private static String parseSSHLogLineIP(String line) {
         // This regex matches IP addresses in the log line
-        String ipRegex = "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b";
+        String ipRegex = "[0-9]";
         java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(ipRegex);
         java.util.regex.Matcher matcher = pattern.matcher(line);
 
@@ -113,6 +180,67 @@ public class SSHCreateBTree {
             return matcher.group();
         }
 
+        return null;
+    }
+
+    /**
+     * Parses a line from the SSH log file to extract a key.
+     *
+     * @param line The line to parse
+     * @return The extracted IP, or null if no IP is found
+     */
+    private static String parseSSHLogLineAccepted(String line) {
+        // This regex matches IP addresses in the log line
+        if(line.contains("Accepted")) {
+            return "accepted";
+        }
+
+        return null;
+    } 
+
+    /**
+     * Parses a line from the SSH log file to extract a key.
+     *
+     * @param line The line to parse
+     * @return The extracted IP, or null if no IP is found
+     */
+    private static String parseSSHLogLineTime(String line) {
+        // This regex matches IP addresses in the log line
+        String ipRegex = "[0-9]";
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(ipRegex);
+        java.util.regex.Matcher matcher = pattern.matcher(line);
+
+        if (matcher.find()) {
+            return matcher.group();
+        }
+
+        return null;
+    }
+
+    private static keyType convertTreeType(String type) {
+        switch (type) {
+            case "accepted-ip":
+                return keyType.accepted_IP;
+            case "accepted-time":
+                return keyType.accepted_Time;
+            case "invalid-ip":
+                return keyType.invalid_IP;
+            case "invalid-time":
+                return keyType.invalid_Time;
+            case "failed-ip":
+                return keyType.failed_IP;
+            case "failed-time":
+                return keyType.failed_Time;
+            case "reverseaddress-ip":
+                return keyType.reverseAddress_IP;
+            case "reverseaddress-time":
+                return keyType.reverseAddress_Time;
+            case "user-ip":
+                return keyType.user_IP;
+            default:
+                printUsageAndExit("Something went wrong with treeType when parsing");
+                break;
+        }
         return null;
     }
 
