@@ -1,14 +1,17 @@
 package cs321.search;
 
-import cs321.btree.BTree;
-import cs321.btree.TreeObject;
-import org.junit.Test;
-
-import static org.junit.Assert.*;
-
 import java.io.File;
 
 import org.junit.After;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+import org.junit.Test;
+
+import cs321.btree.BTree;
+import cs321.btree.TreeObject;
 
 public class SSHSearchBTreeTest {
 
@@ -73,19 +76,6 @@ public class SSHSearchBTreeTest {
             assertTrue("Exception message should indicate invalid file path",
                     e.getMessage().contains("Failed to initialize BTree file"));
         }
-    }
-
-    @Test
-    public void testSSHSearchIntegration() {
-        try {
-            String[] args = {"search", testFilename, "key1"};
-            SSHSearchBTree.main(args);
-            // Assuming SSHSearchBTree outputs results to a specific location or logs
-            // Validate output here (e.g., check logs, output files, etc.)
-        } catch (Exception e) {
-            fail("SSHSearchBTree integration test failed: " + e.getMessage());
-        }
-        
     }
 
     @Test

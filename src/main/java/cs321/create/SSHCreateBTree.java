@@ -1,13 +1,21 @@
 package cs321.create;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+
 import cs321.btree.BTree;
 import cs321.btree.TreeObject;
 import cs321.common.ParseArgumentException;
-
-import java.io.*;
-import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The driver class for building a BTree representation of an SSH Log file.
@@ -77,7 +85,7 @@ public class SSHCreateBTree {
     /**
      * Processes the SSH log file and inserts entries into the BTree.
      *
-     * @param btree The BTree to insert entries into
+     * @param btree     The BTree to insert entries into
      * @param inputFile The SSH log file to process
      * @throws IOException If an I/O error occurs
      */
@@ -162,6 +170,7 @@ public class SSHCreateBTree {
     /**
      * Prints usage message and exits.
      * <p>
+     * 
      * @param errorMessage The error message for proper usage
      */
     private static void printUsageAndExit(String errorMessage) {
