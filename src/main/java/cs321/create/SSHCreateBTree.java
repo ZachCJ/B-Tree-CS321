@@ -15,6 +15,7 @@ import java.util.List;
 
 import cs321.btree.BTree;
 import cs321.btree.TreeObject;
+import cs321.common.ParseArgumentException;
 
 /**
  * The driver class for building a BTree representation of an SSH Log file.
@@ -186,6 +187,9 @@ public class SSHCreateBTree {
 
     /**
      * Prints usage message and exits.
+     * <p>
+     * 
+     * @param errorMessage The error message for proper usage
      */
     private static void printUsageAndExit() {
         System.err.println(
