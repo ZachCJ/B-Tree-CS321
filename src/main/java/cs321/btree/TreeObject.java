@@ -1,4 +1,5 @@
 package cs321.btree;
+import cs321.common.KeyInterface;
 
 /**
  * A class that holds a key value and its count. The key value is a string of up 
@@ -6,7 +7,7 @@ package cs321.btree;
  * 
  * @author amit, andre, natalie
  */
-public class TreeObject implements Comparable<TreeObject> {
+public class TreeObject implements Comparable<TreeObject>, KeyInterface<String> {
 
     private String key;
     private long count;

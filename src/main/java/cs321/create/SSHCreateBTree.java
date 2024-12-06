@@ -49,14 +49,15 @@ public class SSHCreateBTree {
             String btreeFileName = sshFileName + ".ssh.btree." + treeType + "." + degree;
 
             // Create a BTree with the specified degree and file
-            SSHLogTree = new BTree(degree, btreeFileName);
+            if(useCache) {
+                SSHLogTree = new BTree(degree, btreeFileName, cacheSize);
+            } else {
+                SSHLogTree = new BTree(degree,btreeFileName);
+            }
 
             // Process the SSH log file and insert entries into the BTree
-            if(useCache) {
-
-            } else {
-                processSSHLogFileCacheless(sshFileName);
-            }
+            
+            processSSHLogFile(sshFileName);
 
             // Close the BTree to ensure all data is written to the file
             SSHLogTree.close();
@@ -96,7 +97,7 @@ public class SSHCreateBTree {
      * @param inputFile The SSH log file to process
      * @throws IOException If an I/O error occurs
      */
-    private static void processSSHLogFileCacheless(String inputFile) throws IOException {
+    private static void processSSHLogFile(String inputFile) throws IOException {
         BufferedReader reader = new BufferedReader(new FileReader(inputFile));
         String line;
 
