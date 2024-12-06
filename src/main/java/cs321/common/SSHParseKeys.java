@@ -103,6 +103,85 @@ public class SSHParseKeys {
     }
 
     /**
+     * Retruns a string representation of the keyType
+     * 
+     * @return the keyType in string form
+     */
+    public static String getKeyType() {
+        switch(SSHKeyType) {
+            case accepted_IP:
+                return "accepted-ip";
+            case accepted_Time:
+                return "accepted-time";
+            case failed_IP:
+                return "failed-ip";
+            case failed_Time:
+                return "failed-time";
+            case invalid_IP:
+                return "invalid-ip";
+            case invalid_Time:
+                return "invalid-time";
+            case reverseAddress_IP:
+                return "reverseaddress-ip";
+            case reverseAddress_Time:
+                return "reverseaddress-time";
+            case user_IP:
+                return "user-ip";
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * Extracts the keyType from a line
+     * 
+     * @param line - The line to parse
+     * @return - A string representation of keyType
+     */
+    public static String getKeyTypeFromLine(String line) {
+        String IP = parseSSHQueryIP(line);
+        String time= parseSSHQueryTime(line);
+        String temp;
+        temp = parseSSHLogLineAccepted(line);
+        if(IP != null && temp != null) {
+            return "accepted-ip";
+        }
+        temp = parseSSHLogLineAccepted(line);
+        if(time != null && temp != null) {
+            return "accepted-time";
+        }
+        temp = parseSSHLogLineFailed(line);
+        if(IP != null && temp != null) {
+            return "failed-ip";
+        }
+        temp = parseSSHLogLineFailed(line);
+        if(time != null && temp != null) {
+            return "failed-time";
+        }
+        temp = parseSSHLogLineInvalid(line);
+        if(IP != null && temp != null) {
+            return "invalid-ip";
+        }
+        temp = parseSSHLogLineInvalid(line);
+        if(time != null && temp != null) {
+            return "invalid-time";
+        }
+        temp = parseSSHLogLineReverse(line);
+        if(IP != null && temp != null) {
+            return "reverseaddress-ip";
+        }
+        temp = parseSSHLogLineReverse(line);
+        if(time != null && temp != null) {
+            return "reverseaddress-time";
+        }
+        temp = parseSSHLogLineUser(line);
+        if(IP != null && temp != null) {
+            return "user-ip";
+        }
+        return null;
+    }
+
+    /**
      * Sets the SSHKeyType based of the type given
      *      In SSHCreateBTree the type is set by 
      * 
@@ -168,7 +247,28 @@ public class SSHParseKeys {
         java.util.regex.Matcher matcher = pattern.matcher(line);
 
         if (matcher.find()) {
-            return matcher.group();
+            String target = matcher.group();
+            return target.substring(1,target.length());
+        }
+
+        return null;
+    }
+
+    /**
+     * Parses a line from a SSH query to extract a IP.
+     *
+     * @param line The line to parse
+     * @return The extracted IP, or null if no IP is found
+     */
+    private static String parseSSHQueryIP(String line) {
+        // This regex matches IP addresses in the log line
+        String ipRegex = "-(?:\\d{1,3}\\.){3}\\d{1,3}\\b";
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(ipRegex);
+        java.util.regex.Matcher matcher = pattern.matcher(line);
+
+        if (matcher.find()) {
+            String target = matcher.group();
+            return target.substring(1,target.length());
         }
 
         return null;
@@ -246,7 +346,27 @@ public class SSHParseKeys {
         java.util.regex.Matcher matcher = pattern.matcher(line);
 
         if (matcher.find()) {
-            return matcher.group();
+            String target = matcher.group();
+            return target.substring(1,target.length());
+        }
+
+        return null;
+    }
+
+    /**
+     * Parses a line from a SSH query to extract a time.
+     *
+     * @param line The line to parse
+     * @return The extracted time, or null if no time is found
+     */
+    private static String parseSSHQueryTime(String line) {
+        String timeRegex = "-(?:\\d{1,2})/(?:\\d{1,2})\\b(\\d{1,2}:){1,2}\\d{1,2}";
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(timeRegex);
+        java.util.regex.Matcher matcher = pattern.matcher(line);
+
+        if (matcher.find()) {
+            String target = matcher.group();
+            return target.substring(1,target.length());
         }
 
         return null;

@@ -2,6 +2,9 @@ package cs321.search;
 
 import cs321.btree.BTree;
 import cs321.btree.TreeObject;
+import cs321.common.ParseArgumentException;
+import cs321.search.SSHSearchBTreeArguments;
+
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -76,16 +79,75 @@ public class SSHSearchBTreeTest {
     }
 
     @Test
-    public void testSSHSearchIntegration() {
+    public void parseCorrectArgumentsTest() {
+        String[] args = new String[]{
+                "--cache=<1>", "--degree=<20>",
+                "--btree-file=<fileNameGbk.gbk>",
+                "--query-file=<fileNameGbk.gbk>",
+                "--top-frequency=<10>", "--cache-size=<100>",
+                "--debug=<1>"
+        };
+
+        SSHSearchBTreeArguments expectedConfiguration = new SSHSearchBTreeArguments(
+                true,
+                20,
+                "fileNameGbk.gbk",
+                "fileNameGbk.gbk",
+                10,
+                100,
+                1
+        );
+
         try {
-            String[] args = {"search", testFilename, "key1"};
-            SSHSearchBTree.main(args);
-            // Assuming SSHSearchBTree outputs results to a specific location or logs
-            // Validate output here (e.g., check logs, output files, etc.)
-        } catch (Exception e) {
-            fail("SSHSearchBTree integration test failed: " + e.getMessage());
+            SSHSearchBTreeArguments actualConfiguration = SSHSearchBTreeArguments.parseArguments(args);
+            assertEquals(expectedConfiguration, actualConfiguration);
+        } catch (ParseArgumentException e) {
+            fail("ParseArgumentException was thrown: " + e.getMessage());
         }
-        
+    }
+
+    @Test
+    public void parseDefaultValuesTest() {
+        String[] args = new String[]{
+                "--cache=<0>", "--degree=<2>",
+                "--btree-file=<fileNameGbk.gbk>",
+                "--query-file=<fileNameGbk.gbk>"
+        };
+
+        SSHSearchBTreeArguments expectedConfiguration = new SSHSearchBTreeArguments(
+                false,
+                2,
+                "fileNameGbk.gbk",
+                "fileNameGbk.gbk",
+                0,
+                0,
+                0
+        );
+
+        try {
+            SSHSearchBTreeArguments actualConfiguration = SSHSearchBTreeArguments.parseArguments(args);
+            assertEquals(expectedConfiguration, actualConfiguration);
+        } catch (ParseArgumentException e) {
+            fail("ParseArgumentException was thrown: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void parseBadOptionTest() {
+        String[] args = new String[]{
+                "--cache=<1>", "--degree=<20>",
+                "--btree-file=<fileNameGbk.gbk>",
+                "--query-file=<fileNameGbk.gbk>",
+                "--top-frequency=<12>", "--cache-size=<100>",
+                "--debug=<1>"
+        };
+
+        try {
+            SSHSearchBTreeArguments.parseArguments(args);
+            fail("Expected ParseArgumentException due to unknown option.");
+        } catch (ParseArgumentException e) {
+            assertEquals("Invalid top Frequency", e.getMessage());
+        }
     }
 
     @Test

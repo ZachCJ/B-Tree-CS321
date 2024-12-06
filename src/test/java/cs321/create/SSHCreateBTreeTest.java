@@ -11,20 +11,17 @@ public class SSHCreateBTreeTest {
     @Test
     public void parseCorrectArgumentsWithDatabaseTest() {
         String[] args = new String[]{
-                "-d", "20",
-                "-c",
-                "-cs", "100",
-                "-t", "BTree",
-                "-debug", "1",
-                "-db",
-                "fileNameGbk.gbk"
+                "--cache=<1>", "--degree=<20>",
+                "--sshFile=<fileNameGbk.gbk>",
+                "--type=<accepted-ip>", "--cache-size=<100>",
+                "--database=<yes>", "--debug=<1>"
         };
 
         SSHCreateBTreeArguments expectedConfiguration = new SSHCreateBTreeArguments(
                 true,
                 20,
                 "fileNameGbk.gbk",
-                "BTree",
+                "accepted-ip",
                 100,
                 1,
                 true
@@ -41,14 +38,17 @@ public class SSHCreateBTreeTest {
     @Test
     public void parseDefaultValuesTest() {
         String[] args = new String[]{
-                "fileNameGbk.gbk"
+                "--cache=<0>", "--degree=<2>",
+                "--sshFile=<fileNameGbk.gbk>",
+                "--type=<accepted-ip>",
+                "--database=<no>"
         };
 
         SSHCreateBTreeArguments expectedConfiguration = new SSHCreateBTreeArguments(
                 false,
                 2,
                 "fileNameGbk.gbk",
-                "BTree",
+                "accepted-ip",
                 0,
                 0,
                 false
@@ -63,17 +63,19 @@ public class SSHCreateBTreeTest {
     }
 
     @Test
-    public void parseUnknownOptionTest() {
+    public void parseBadOptionTest() {
         String[] args = new String[]{
-                "-x", "20",
-                "fileNameGbk.gbk"
+                "--cache=<1>", "--degree=<20>",
+                "--sshFile=<fileNameGbk.gbk>",
+                "--type=<accepted-ip>",
+                "--database=<no>", "--debug=<1>"
         };
 
         try {
             SSHCreateBTreeArguments.parseArguments(args);
             fail("Expected ParseArgumentException due to unknown option.");
         } catch (ParseArgumentException e) {
-            assertEquals("Unknown option: -x", e.getMessage());
+            assertEquals("cache usage not specified", e.getMessage());
         }
     }
 }

@@ -15,8 +15,8 @@ public class SSHCreateBTreeArguments {
     private final int debugLevel;
     private final boolean outputToDatabase; // New field
 
-    final static private String numberPattern = "<\\d+>";
-    final static private String wordPattern = "<\\p+>";
+    final static private String numberPattern = "\\d+";
+    final static private String wordPattern = "<\\p{ASCII}+>";
 
     /**
      * Builds a new SSHCreateBTreeArguments with the specified
@@ -143,11 +143,11 @@ public class SSHCreateBTreeArguments {
 
         int i = 0;
         String arg = args[i];
-        if (arg.equals("--cache=<1>")) {
+        if (arg.contains("--cache=<1>")) {
             useCache = true;
             i++;
             arg = args[i];
-        } else if (arg.equals("--cache=<0>")) {
+        } else if (arg.contains("--cache=<0>")) {
             useCache = false;
             i++;
             arg = args[i];
@@ -157,28 +157,31 @@ public class SSHCreateBTreeArguments {
         if (arg.contains("--degree=")) {
             try {
                 java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(numberPattern);
-                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                java.util.regex.Matcher matcher = pattern.matcher(arg); //pulls the number
+                matcher.find();
                 degree = Integer.parseInt(matcher.group());
                 if (degree < 2) {
                    throw new ParseArgumentException("Degree must be at least 2.");
                 }
-                } catch (NumberFormatException e) {
-                    throw new ParseArgumentException("Invalid degree value.");
-                }
-                i++;
-                arg = args[i];
+            } catch (NumberFormatException e) {
+                throw new ParseArgumentException("Invalid degree value.");
+            }
+            i++;
+            arg = args[i];
         } else {
             throw new ParseArgumentException("degree not specified");
         } 
         if (arg.contains("--sshFile=")) { 
             try {
                 java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(wordPattern);
-                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                java.util.regex.Matcher matcher = pattern.matcher(arg); //pulls the number
+                matcher.find();
                 SSHFileName = matcher.group();
+                SSHFileName = SSHFileName.substring(1, SSHFileName.length() - 1); //Trunicate "<>"
                 i++;
                 arg = args[i];
             } catch (Exception e) {
-                throw new ParseArgumentException("Could not identify sshFile");
+                throw e;
             }
         } else {
             throw new ParseArgumentException("sshFile not specified");
@@ -187,11 +190,13 @@ public class SSHCreateBTreeArguments {
             try {
                 java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(wordPattern);
                 java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                matcher.find();
                 treeType = matcher.group();
+                treeType = treeType.substring(1, treeType.length() - 1); //Trunicate "<>"
                 i++;
                 arg = args[i];
             } catch (Exception e) {
-                throw new ParseArgumentException("Could not identify sshFile");
+                throw e;
             }                
         } else {
             throw new ParseArgumentException("type not specified");
@@ -199,7 +204,8 @@ public class SSHCreateBTreeArguments {
         if (arg.contains("--cache-size=")) {
             try {   
                 java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(numberPattern);
-                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                java.util.regex.Matcher matcher = pattern.matcher(arg); //pulls the number
+                matcher.find();
                 cacheSize = Integer.parseInt(matcher.group());
                 if (cacheSize < 100 || cacheSize > 10000) {
                     throw new ParseArgumentException("Cache size must be between 100 and 10000(inclusive).");
@@ -221,14 +227,17 @@ public class SSHCreateBTreeArguments {
                 throw new ParseArgumentException("Unrecognized input for --database");
             }
             i++;
-            arg = args[i];
+            if(i != args.length){
+                arg = args[i];
+            }
         } else {
             throw new ParseArgumentException("Database usage not specified");
         }
-        if(arg.contains("--debug=")) {
+        if(arg.contains("--debug=") && i != args.length) {
             try {   
                 java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(numberPattern);
-                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                java.util.regex.Matcher matcher = pattern.matcher(arg); //pulls the number
+                matcher.find();
                 debugLevel = Integer.parseInt(matcher.group());
                 if (debugLevel != 0 && debugLevel != 1) {
                     throw new ParseArgumentException("debug must be 1 or 0");
@@ -236,8 +245,6 @@ public class SSHCreateBTreeArguments {
             } catch (NumberFormatException e) {
                 throw new ParseArgumentException("Invalid debug value.");
             }
-            i++;
-            arg = args[i];
         } else {
             debugLevel = 0;
         }
