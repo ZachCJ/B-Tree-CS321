@@ -15,6 +15,9 @@ public class SSHCreateBTreeArguments {
     private final int debugLevel;
     private final boolean outputToDatabase; // New field
 
+    final static private String numberPattern = "<\\d+>";
+    final static private String wordPattern = "<\\p+>";
+
     /**
      * Builds a new SSHCreateBTreeArguments with the specified
      * command-line arguments and tests their validity.
@@ -129,7 +132,7 @@ public class SSHCreateBTreeArguments {
         boolean useCache = false;
         int degree = 2;
         String SSHFileName = null;
-        String treeType = "BTree";
+        String treeType = null;
         int cacheSize = 0;
         int debugLevel = 0;
         boolean outputToDatabase = false;
@@ -139,82 +142,104 @@ public class SSHCreateBTreeArguments {
         }
 
         int i = 0;
-        while (i < args.length) {
-            String arg = args[i];
-            if (arg.equals("-c")) {
-                useCache = true;
-                i++;
-            } else if (arg.equals("-d")) {
-                i++;
-                if (i < args.length) {
-                    try {
-                        degree = Integer.parseInt(args[i]);
-                        if (degree < 2) {
-                            throw new ParseArgumentException("Degree must be at least 2.");
-                        }
-                    } catch (NumberFormatException e) {
-                        throw new ParseArgumentException("Invalid degree value.");
-                    }
-                    i++;
-                } else {
-                    throw new ParseArgumentException("Degree value not provided.");
-                }
-            } else if (arg.equals("-t")) {
-                i++;
-                if (i < args.length) {
-                    treeType = args[i];
-                    i++;
-                } else {
-                    throw new ParseArgumentException("Tree type not provided.");
-                }
-            } else if (arg.equals("-cs")) {
-                i++;
-                if (i < args.length) {
-                    try {
-                        cacheSize = Integer.parseInt(args[i]);
-                        if (cacheSize < 0) {
-                            throw new ParseArgumentException("Cache size must be non-negative.");
-                        }
-                    } catch (NumberFormatException e) {
-                        throw new ParseArgumentException("Invalid cache size value.");
-                    }
-                    i++;
-                } else {
-                    throw new ParseArgumentException("Cache size value not provided.");
-                }
-            } else if (arg.equals("-debug")) {
-                i++;
-                if (i < args.length) {
-                    try {
-                        debugLevel = Integer.parseInt(args[i]);
-                        if (debugLevel < 0) {
-                            throw new ParseArgumentException("Debug level must be non-negative.");
-                        }
-                    } catch (NumberFormatException e) {
-                        throw new ParseArgumentException("Invalid debug level value.");
-                    }
-                    i++;
-                } else {
-                    throw new ParseArgumentException("Debug level value not provided.");
-                }
-            } else if (arg.equals("-db")) {
-                outputToDatabase = true;
-                i++;
-            } else if (arg.startsWith("-")) {
-                throw new ParseArgumentException("Unknown option: " + arg);
-            } else {
-                // Positional argument (SSH log file name)
-                if (SSHFileName == null) {
-                    SSHFileName = arg;
-                    i++;
-                } else {
-                    throw new ParseArgumentException("Multiple SSH log files specified.");
-                }
-            }
+        String arg = args[i];
+        if (arg.equals("--cache=<1>")) {
+            useCache = true;
+            i++;
+            arg = args[i];
+        } else if (arg.equals("--cache=<0>")) {
+            useCache = false;
+            i++;
+            arg = args[i];
+        } else {
+            throw new ParseArgumentException("cache usage not specified");
         }
-
-        if (SSHFileName == null) {
-            throw new ParseArgumentException("SSH log file not specified.");
+        if (arg.contains("--degree=")) {
+            try {
+                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(numberPattern);
+                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                degree = Integer.parseInt(matcher.group());
+                if (degree < 2) {
+                   throw new ParseArgumentException("Degree must be at least 2.");
+                }
+                } catch (NumberFormatException e) {
+                    throw new ParseArgumentException("Invalid degree value.");
+                }
+                i++;
+                arg = args[i];
+        } else {
+            throw new ParseArgumentException("degree not specified");
+        } 
+        if (arg.contains("--sshFile=")) { 
+            try {
+                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(wordPattern);
+                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                SSHFileName = matcher.group();
+                i++;
+                arg = args[i];
+            } catch (Exception e) {
+                throw new ParseArgumentException("Could not identify sshFile");
+            }
+        } else {
+            throw new ParseArgumentException("sshFile not specified");
+        }
+        if (arg.contains("--type=")) {
+            try {
+                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(wordPattern);
+                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                treeType = matcher.group();
+                i++;
+                arg = args[i];
+            } catch (Exception e) {
+                throw new ParseArgumentException("Could not identify sshFile");
+            }                
+        } else {
+            throw new ParseArgumentException("type not specified");
+        } 
+        if (arg.contains("--cache-size=")) {
+            try {   
+                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(numberPattern);
+                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                cacheSize = Integer.parseInt(matcher.group());
+                if (cacheSize < 100 || cacheSize > 10000) {
+                    throw new ParseArgumentException("Cache size must be between 100 and 10000(inclusive).");
+                }
+            } catch (NumberFormatException e) {
+                throw new ParseArgumentException("Invalid cache size value.");
+            }
+            i++;
+            arg = args[i];
+        } else if (useCache) {
+            throw new ParseArgumentException("Cache size value not provided.");
+        }
+        if (arg.contains("--database=")) {
+            if(arg.contains("yes")){
+                outputToDatabase = true;
+            } else if(arg.contains("no")) {
+                outputToDatabase = false;
+            } else {
+                throw new ParseArgumentException("Unrecognized input for --database");
+            }
+            i++;
+            arg = args[i];
+        } else {
+            throw new ParseArgumentException("Database usage not specified");
+        }
+        if(arg.contains("--debug=")) {
+            try {   
+                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(numberPattern);
+                java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
+                debugLevel = Integer.parseInt(matcher.group());
+                if (debugLevel != 0 && debugLevel != 1) {
+                    throw new ParseArgumentException("debug must be 1 or 0");
+                }
+            } catch (NumberFormatException e) {
+                throw new ParseArgumentException("Invalid debug value.");
+            }
+            i++;
+            arg = args[i];
+        } else {
+            debugLevel = 0;
         }
 
         // Create and return the arguments object
