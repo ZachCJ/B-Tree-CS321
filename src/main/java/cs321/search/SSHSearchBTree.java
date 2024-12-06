@@ -51,6 +51,8 @@ public class SSHSearchBTree {
 				int index = findqueryIndex(foundObject);
 				if(topFrequency != 0 && index < topFrequency - 1) {
 					queries.add(index, foundObject);
+				} else {
+					queries.add(foundObject);
 				}
 			}
 			// Output the result
