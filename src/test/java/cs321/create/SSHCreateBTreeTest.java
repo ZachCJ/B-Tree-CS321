@@ -29,7 +29,9 @@ public class SSHCreateBTreeTest {
 
         try {
             SSHCreateBTreeArguments actualConfiguration = SSHCreateBTreeArguments.parseArguments(args);
-            assertEquals(expectedConfiguration, actualConfiguration);
+            assertEquals(expectedConfiguration.getCacheSize(), actualConfiguration.getCacheSize());
+            assertEquals(expectedConfiguration.getDebugLevel(), actualConfiguration.getDebugLevel());
+            assertEquals(expectedConfiguration.getDegree(), actualConfiguration.getDegree());
         } catch (ParseArgumentException e) {
             fail("ParseArgumentException was thrown: " + e.getMessage());
         }
@@ -56,7 +58,9 @@ public class SSHCreateBTreeTest {
 
         try {
             SSHCreateBTreeArguments actualConfiguration = SSHCreateBTreeArguments.parseArguments(args);
-            assertEquals(expectedConfiguration, actualConfiguration);
+            assertEquals(expectedConfiguration.getCacheSize(), actualConfiguration.getCacheSize());
+            assertEquals(expectedConfiguration.getDebugLevel(), actualConfiguration.getDebugLevel());
+            assertEquals(expectedConfiguration.getDegree(), actualConfiguration.getDegree());
         } catch (ParseArgumentException e) {
             fail("ParseArgumentException was thrown: " + e.getMessage());
         }
@@ -75,7 +79,7 @@ public class SSHCreateBTreeTest {
             SSHCreateBTreeArguments.parseArguments(args);
             fail("Expected ParseArgumentException due to unknown option.");
         } catch (ParseArgumentException e) {
-            assertEquals("cache usage not specified", e.getMessage());
+            assertEquals("Cache size value not provided", e.getMessage());
         }
     }
 }

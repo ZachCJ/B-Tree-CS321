@@ -47,13 +47,13 @@ public class SSHCreateBTree {
             SSHCreateBTreeArguments parsedArgs = SSHCreateBTreeArguments.parseArguments(args);
 
             // Extract arguments
-            useCache = myArgs.isUseCache();
-            cacheSize = myArgs.getCacheSize();
-            degree = myArgs.getDegree();
-            sshFileName = myArgs.getSSHFileName();
-            treeType = myArgs.getTreeType();
-            debugLevel = myArgs.getDebugLevel();
-            outputToDatabase = myArgs.isOutputToDatabase();
+            useCache = parsedArgs.isUseCache();
+            cacheSize = parsedArgs.getCacheSize();
+            degree = parsedArgs.getDegree();
+            sshFileName = parsedArgs.getSSHFileName();
+            treeType = parsedArgs.getTreeType();
+            debugLevel = parsedArgs.getDebugLevel();
+            outputToDatabase = parsedArgs.isOutputToDatabase();
 
             SSHParseKeys.setTreeType(treeType);
 
@@ -66,7 +66,6 @@ public class SSHCreateBTree {
         // Generate BTree file name
         String btreeFileName = sshFileName + ".ssh.btree." + treeType + "." + degree;
 
-        try {
             // Create a BTree with the specified degree and file
             if(useCache) {
                 SSHLogTree = new BTree(degree, btreeFileName, cacheSize);
@@ -76,7 +75,7 @@ public class SSHCreateBTree {
 
             // Process the SSH log file and insert entries into the BTree
             
-            processSSHLogFile(sshFileName);
+            processSSHLogFile(SSHLogTree, sshFileName);
 
 
             // Close the BTree to ensure all data is written to the file
@@ -103,7 +102,7 @@ public class SSHCreateBTree {
             }
 
             // Close the BTree to ensure all data is written to the file
-            btree.close();
+            SSHLogTree.close();
             System.out.println("BTree created successfully.");
             System.out.println("BTree file: " + btreeFileName);
         } catch (ParseArgumentException e) {
