@@ -15,7 +15,7 @@ public class SSHCreateBTreeArguments {
     private final boolean outputToDatabase;
 
     final static private String numberPattern = "\\d+";
-    final static private String wordPattern = "<\\p{ASCII}+>";
+    final static private String wordPattern = "=\\p{ASCII}+";
 
     /**
      * Builds a new SSHCreateBTreeArguments with the specified
@@ -83,11 +83,11 @@ public class SSHCreateBTreeArguments {
 
         int i = 0;
         String arg = args[i];
-        if (arg.contains("--cache=<1>")) {
+        if (arg.contains("--cache=1")) {
             useCache = true;
             i++;
             arg = args[i];
-        } else if (arg.contains("--cache=<0>")) {
+        } else if (arg.contains("--cache=0")) {
             useCache = false;
             i++;
             arg = args[i];
@@ -117,7 +117,7 @@ public class SSHCreateBTreeArguments {
                 java.util.regex.Matcher matcher = pattern.matcher(arg); //pulls the number
                 matcher.find();
                 SSHFileName = matcher.group();
-                SSHFileName = SSHFileName.substring(1, SSHFileName.length() - 1); //Trunicate "<>"
+                SSHFileName = SSHFileName.substring(1, SSHFileName.length()); //Trunicate "="
                 i++;
                 arg = args[i];
             } catch (Exception e) {
@@ -132,7 +132,7 @@ public class SSHCreateBTreeArguments {
                 java.util.regex.Matcher matcher = pattern.matcher(args[i]); //pulls the number
                 matcher.find();
                 treeType = matcher.group();
-                treeType = treeType.substring(1, treeType.length() - 1); //Trunicate "<>"
+                treeType = treeType.substring(1, treeType.length()); //Trunicate "="
                 i++;
                 arg = args[i];
             } catch (Exception e) {
