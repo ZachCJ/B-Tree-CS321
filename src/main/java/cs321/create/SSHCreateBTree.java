@@ -46,7 +46,44 @@ public class SSHCreateBTree {
             if (degree == 0) {
                 degree = calculateOptimumDegree();
             }
+          
+        // Parse command-line arguments based on the script's parameters
+        // Example call:
+        // java -jar build/libs/SSHCreateBTree.jar --cache=1 --degree=0
+        // --sshFile=data/SSH_Files/SSH_log.txt --type=accepted-ip --cacheSize=10000
+        // --debug=1
+        for (String arg : args) {
+            if (arg.startsWith("--cache=")) {
+                useCache = arg.split("=")[1].equals("1");
+            } else if (arg.startsWith("--degree=")) {
+                degree = Integer.parseInt(arg.split("=")[1]);
+            } else if (arg.startsWith("--sshFile=")) {
+                sshFileName = arg.split("=")[1];
+            } else if (arg.startsWith("--type=")) {
+                treeType = arg.split("=")[1];
+            } else if (arg.startsWith("--cacheSize=")) {
+                cacheSize = Integer.parseInt(arg.split("=")[1]);
+            } else if (arg.startsWith("--debug=")) {
+                debugLevel = Integer.parseInt(arg.split("=")[1]);
+            } else if (arg.startsWith("--db=")) {
+                outputToDatabase = arg.split("=")[1].equals("1");
+            } else {
+                System.err.println("Invalid argument: " + arg);
+                printUsageAndExit();
+            }
+        }
 
+        // Validate required parameters
+        if (sshFileName == null || treeType == null) {
+            System.err.println("Missing required arguments: --sshFile and --type must be specified.");
+            printUsageAndExit();
+        }
+
+        // At this point, we have all parameters needed
+        // Generate BTree file name
+        String btreeFileName = sshFileName + ".ssh.btree." + treeType + "." + degree;
+
+        try {
             // Create a BTree with the specified degree and file
             BTree btree = new BTree(degree, btreeFileName);
 
@@ -90,7 +127,14 @@ public class SSHCreateBTree {
         return diskBlockSize / nodeSize;
     }
 
-    private static void processSSHLogFile(BTree btree, String inputFile) throws IOException {
+     /**
+     * Processes the SSH log file and inserts entries into the BTree.
+     *
+     * @param btree     The BTree to insert entries into
+     * @param inputFile The SSH log file to process
+     * @throws IOException If an I/O error occurs
+     */
+      private static void processSSHLogFile(BTree btree, String inputFile) throws IOException {
         System.out.println("Opening file: " + inputFile);
 
         // Use try-with-resources to ensure the file is closed properly
@@ -115,6 +159,7 @@ public class SSHCreateBTree {
     }
 
     private static String parseSSHLogLine(String line) {
+
         if (line == null || line.trim().isEmpty()) {
             return null;
         }
@@ -166,5 +211,14 @@ public class SSHCreateBTree {
                 }
             }
         }
+    }
+
+    /**
+     * Prints usage message and exits.
+     */
+    private static void printUsageAndExit() {
+        System.err.println(
+                "Usage: java SSHCreateBTree --cache=<0/1> --degree=<degree> --sshFile=<SSH log file> --type=<treeType> --cacheSize=<size> --debug=<0/1> [--db=<0/1>]");
+        System.exit(1);
     }
 }
