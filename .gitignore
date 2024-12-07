@@ -9,3 +9,4 @@ src/main/java/cs321/btree/TreeObject.class
 src/main/java/cs321/btree/BTreeNode.class
 .vscode/launch.json
 data/*
+output/*
