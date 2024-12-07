@@ -6,14 +6,13 @@ import cs321.common.ParseArgumentException;
  * SSHCreateBTreeArguments parses command line arguments for SSHCreateBTree.
  */
 public class SSHCreateBTreeArguments {
-
     private final boolean useCache;
     private final int degree;
     private final String SSHFileName;
     private final String treeType;
     private final int cacheSize;
     private final int debugLevel;
-    private final boolean outputToDatabase; // New field
+    private final boolean outputToDatabase;
 
     final static private String numberPattern = "\\d+";
     final static private String wordPattern = "<\\p{ASCII}+>";
@@ -30,6 +29,7 @@ public class SSHCreateBTreeArguments {
      * @param debugLevel level of debugging
      * @param outputToDatabase boolean indicating whether to output to the database
      */
+
     public SSHCreateBTreeArguments(boolean useCache, int degree, String SSHFileName, String treeType, int cacheSize, int debugLevel, boolean outputToDatabase) {
         this.useCache = useCache;
         this.degree = degree;
@@ -68,69 +68,9 @@ public class SSHCreateBTreeArguments {
         return outputToDatabase;
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-
-        SSHCreateBTreeArguments that = (SSHCreateBTreeArguments) o;
-
-        if (useCache != that.useCache) {
-            return false;
-        }
-        if (degree != that.degree) {
-            return false;
-        }
-        if (cacheSize != that.cacheSize) {
-            return false;
-        }
-        if (debugLevel != that.debugLevel) {
-            return false;
-        }
-        if (outputToDatabase != that.outputToDatabase) {
-            return false;
-        }
-        if (!SSHFileName.equals(that.SSHFileName)) {
-            return false;
-        }
-        return treeType.equals(that.treeType);
-    }
-
-    @Override
-    public int hashCode() {
-        int result = (useCache ? 1 : 0);
-        result = 31 * result + degree;
-        result = 31 * result + SSHFileName.hashCode();
-        result = 31 * result + treeType.hashCode();
-        result = 31 * result + cacheSize;
-        result = 31 * result + debugLevel;
-        result = 31 * result + (outputToDatabase ? 1 : 0);
-        return result;
-    }
-
-    @Override
-    public String toString() {
-        return "SSHCreateBTreeArguments{" +
-                "useCache=" + useCache +
-                ", degree=" + degree +
-                ", SSHFileName='" + SSHFileName + '\'' +
-                ", treeType='" + treeType + '\'' +
-                ", cacheSize=" + cacheSize +
-                ", debugLevel=" + debugLevel +
-                ", outputToDatabase=" + outputToDatabase +
-                '}';
-    }
-
-    /**
-     * Parses command-line arguments into an instance of SSHCreateBTreeArguments.
-     *
-     * @param args The command-line arguments
-     * @return An instance of SSHCreateBTreeArguments with the parsed values
-     * @throws ParseArgumentException If argument parsing fails
-     */
     public static SSHCreateBTreeArguments parseArguments(String[] args) throws ParseArgumentException {
         boolean useCache = false;
-        int degree = 2;
+        int degree = 0; // Default degree is 0
         String SSHFileName = null;
         String treeType = null;
         int cacheSize = 0;
@@ -225,6 +165,7 @@ public class SSHCreateBTreeArguments {
                 outputToDatabase = false;
             } else {
                 throw new ParseArgumentException("Unrecognized input for --database");
+
             }
             i++;
             if(i != args.length){
@@ -249,7 +190,6 @@ public class SSHCreateBTreeArguments {
             debugLevel = 0;
         }
 
-        // Create and return the arguments object
         return new SSHCreateBTreeArguments(useCache, degree, SSHFileName, treeType, cacheSize, debugLevel, outputToDatabase);
     }
 }

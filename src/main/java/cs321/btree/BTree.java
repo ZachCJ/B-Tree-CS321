@@ -7,6 +7,10 @@ import java.io.RandomAccessFile;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -15,9 +19,9 @@ import cs321.common.Cache;
 
 /**
  * BTree class that implements the BTreeInterface.
- *  * @author Zach Johnston
- *  * @author Cheikh Lame
- *  * @author caleb-wells
+ * * @author Zach Johnston
+ * * @author Cheikh Lame
+ * * @author caleb-wells
  */
 public class BTree implements BTreeInterface {
 
@@ -36,14 +40,16 @@ public class BTree implements BTreeInterface {
     private RandomAccessFile randomAccessFile;
     private FileChannel fileChannel;
     private ByteBuffer buffer;
-    private static final int METADATA_SIZE = Integer.BYTES * 4 + Long.BYTES * 2; // degree, nodeCount, height, cacheSize, size, rootAddress
+
+    private static final int METADATA_SIZE = Integer.BYTES * 3 + Long.BYTES * 2; // degree, nodeCount, height, size,
+                                                                                 // rootAddress
     private static final int KEY_SIZE = 32 * Character.BYTES + Long.BYTES; // key (32 chars) + count (long)
     private static final int NODE_HEADER_SIZE = Integer.BYTES + Byte.BYTES + 3 + Long.BYTES + Long.BYTES;
     private static final int MINIMUM_DEGREE = 2;
     private boolean fileInitialized = false;
 
     //////////////////////////////
-    //      Constructors        //
+    // Constructors //
     //////////////////////////////
 
     /**
@@ -62,7 +68,8 @@ public class BTree implements BTreeInterface {
     /**
      * Initializes an empty BTree with a set degree.
      *
-     * @param degree the degree or t of a BTree that determines how many keys can be stored
+     * @param degree the degree or t of a BTree that determines how many keys can be
+     *               stored
      * @throws IllegalArgumentException if the degree given is not valid
      */
     public BTree(int degree) throws IllegalArgumentException {
@@ -129,7 +136,7 @@ public class BTree implements BTreeInterface {
     }
 
     //////////////////////////////////
-    //          Get Methods         //
+    // Get Methods //
     //////////////////////////////////
 
     /**
@@ -239,7 +246,7 @@ public class BTree implements BTreeInterface {
     }
 
     //////////////////////////////////
-    //          Set Methods         //
+    // Set Methods //
     //////////////////////////////////
 
     /**
@@ -376,7 +383,7 @@ public class BTree implements BTreeInterface {
     }
 
     /////////////////////////////////////
-    //          Helper Methods         //
+    // Helper Methods //
     /////////////////////////////////////
 
     /**
@@ -428,7 +435,7 @@ public class BTree implements BTreeInterface {
         }
         fileInitialized = true;
     }
-    
+
     // Open the file and initialize the buffer
     private void openFile() throws IOException {
         randomAccessFile = new RandomAccessFile(filePath, "rw");
@@ -484,7 +491,7 @@ public class BTree implements BTreeInterface {
     }
 
     ///////////////////////////////////
-    //          Disk Methods         //
+    // Disk Methods //
     ///////////////////////////////////
 
     /**
@@ -627,7 +634,7 @@ public class BTree implements BTreeInterface {
     }
 
     ////////////////////////////////////////////
-    //          Miscellaneous Methods         //
+    // Miscellaneous Methods //
     ////////////////////////////////////////////
 
     /**
@@ -672,7 +679,8 @@ public class BTree implements BTreeInterface {
     }
 
     /**
-     * Dumps out all objects in the BTree in an inorder traversal to a table in the database.
+     * Dumps out all objects in the BTree in an inorder traversal to a table in the
+     * database.
      * Not implemented in this version.
      *
      * @param dbName    the name of the database
@@ -681,17 +689,26 @@ public class BTree implements BTreeInterface {
      */
     @Override
     public void dumpToDatabase(String dbName, String tableName) throws IOException {
-        ensureFileInitialized();
-        // Not implemented; placeholder for future extension
-        throw new UnsupportedOperationException("Dump to database not implemented.");
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbName)) {
+            String insertSQL = "INSERT OR REPLACE INTO " + tableName + " (key, count) VALUES (?, ?)";
+            try (PreparedStatement pstmt = conn.prepareStatement(insertSQL)) {
+                List<TreeObject> objects = new ArrayList<>();
+                inOrderTraversal(root, objects);
+                for (TreeObject obj : objects) {
+                    pstmt.setString(1, obj.getKey());
+                    pstmt.setLong(2, obj.getCount());
+                    pstmt.executeUpdate();
+                }
+            }
+        } catch (SQLException e) {
+            throw new IOException("Error dumping to database", e);
+        }
     }
 
     // Close resources when done
     public void close() throws IOException {
-        if (fileChannel != null) {
-            fileChannel.close();
-        }
         if (randomAccessFile != null) {
+            randomAccessFile.getFD().sync();
             randomAccessFile.close();
         }
     }
