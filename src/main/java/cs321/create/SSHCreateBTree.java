@@ -50,7 +50,7 @@ public class SSHCreateBTree {
             // Create a BTree with the specified degree and file
             BTree btree = new BTree(degree, btreeFileName);
 
-            // Process the SSH log file and insert entries into the BTree
+             // Process the SSH log file and insert entries into the BTree
             processSSHLogFile(btree, sshFileName);
 
             // If debug level is 1, output dump file
