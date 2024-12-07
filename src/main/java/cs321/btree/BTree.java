@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import cs321.common.Cache;
+
 /**
  * BTree class that implements the BTreeInterface.
  * * @author Zach Johnston
@@ -30,13 +32,15 @@ public class BTree implements BTreeInterface {
     private int height;
     private long size;
     private int nodeCount;
-
+    private Cache<String, TreeObject> cache;
+    private int cacheSize;
     // Disk variables
 
     private String filePath;
     private RandomAccessFile randomAccessFile;
     private FileChannel fileChannel;
     private ByteBuffer buffer;
+
     private static final int METADATA_SIZE = Integer.BYTES * 3 + Long.BYTES * 2; // degree, nodeCount, height, size,
                                                                                  // rootAddress
     private static final int KEY_SIZE = 32 * Character.BYTES + Long.BYTES; // key (32 chars) + count (long)
@@ -58,6 +62,7 @@ public class BTree implements BTreeInterface {
         size = 0;
         height = 0;
         nodeCount = 0;
+        cacheSize = 0;
     }
 
     /**
@@ -100,6 +105,29 @@ public class BTree implements BTreeInterface {
         root.setLeaf(true);
         root.setNumKeys(0);
         this.height = 0;
+        try {
+            ensureFileInitialized();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to initialize BTree file", e);
+        }
+    }
+
+    /**
+     * Constructs a BTree with the specified degree and file path.
+     *
+     * @param degree   the degree of the BTree
+     * @param filePath the path to the file for storing the BTree
+     */
+    public BTree(int degree, String filePath, int cacheSize) {
+        this(degree);
+        this.filePath = filePath;
+        this.size = 0;
+        this.nodeCount = 0;
+        this.root = new BTreeNode(degree);
+        root.setLeaf(true);
+        root.setNumKeys(0);
+        this.height = 0;
+        this.cacheSize = cacheSize;
         try {
             ensureFileInitialized();
         } catch (IOException e) {
@@ -208,6 +236,12 @@ public class BTree implements BTreeInterface {
     @Override
     public TreeObject search(String key) throws IOException {
         ensureFileInitialized();
+        if(cacheSize != 0) {
+            TreeObject target = cache.get(key);
+            if(target != null) {
+                return target;
+            }
+        }
         return searchRecursive(root, key);
     }
 
@@ -498,6 +532,9 @@ public class BTree implements BTreeInterface {
             long count = buffer.getLong();
             if (i < numKeys) {
                 node.setKey(i, new TreeObject(key, count));
+                if(cacheSize != 0) {
+                    cache.add(node.getKey(i));
+                }
             }
             // Unused keys are read but not stored
         }

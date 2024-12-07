@@ -19,6 +19,7 @@ import java.util.regex.Matcher;
 import cs321.btree.BTree;
 import cs321.btree.TreeObject;
 import cs321.common.ParseArgumentException;
+import cs321.common.SSHParseKeys;
 
 /**
  * The driver class for building a BTree representation of an SSH Log file.
@@ -27,57 +28,39 @@ public class SSHCreateBTree {
     private static final String LOG_REGEX = "^(\\d{2}/\\d{2}) (\\d{2}:\\d{2}:\\d{2}) (Accepted|Failed|Invalid|reverse|Address) (\\S+) (\\d+\\.\\d+\\.\\d+\\.\\d+)";
     private static final Pattern LOG_PATTERN = Pattern.compile(LOG_REGEX);
 
+    private static BTree SSHLogTree;
+
+    /**
+     * Main driver of the program.
+     *
+     * @param args Command-line arguments
+     */
     public static void main(String[] args) {
+        boolean useCache;
+        int cacheSize;
+        int degree;
+        String sshFileName;
+        String treeType;
+        int debugLevel = 0;
+        boolean outputToDatabase;
         try {
             SSHCreateBTreeArguments parsedArgs = SSHCreateBTreeArguments.parseArguments(args);
 
-            boolean useCache = parsedArgs.isUseCache();
-            int degree = parsedArgs.getDegree();
-            String sshFileName = parsedArgs.getSSHFileName();
-            String baseName = new File(sshFileName).getName();
-            String treeType = parsedArgs.getTreeType();
-            String btreeFileName = baseName + ".ssh.btree." + treeType + ".0";
-            int cacheSize = parsedArgs.getCacheSize();
-            int debugLevel = parsedArgs.getDebugLevel();
-            boolean outputToDatabase = parsedArgs.isOutputToDatabase();
+            // Extract arguments
+            useCache = myArgs.isUseCache();
+            cacheSize = myArgs.getCacheSize();
+            degree = myArgs.getDegree();
+            sshFileName = myArgs.getSSHFileName();
+            treeType = myArgs.getTreeType();
+            debugLevel = myArgs.getDebugLevel();
+            outputToDatabase = myArgs.isOutputToDatabase();
 
+            SSHParseKeys.setTreeType(treeType);
 
             // Calculate the optimum degree if it is 0
             if (degree == 0) {
                 degree = calculateOptimumDegree();
             }
-          
-        // Parse command-line arguments based on the script's parameters
-        // Example call:
-        // java -jar build/libs/SSHCreateBTree.jar --cache=1 --degree=0
-        // --sshFile=data/SSH_Files/SSH_log.txt --type=accepted-ip --cacheSize=10000
-        // --debug=1
-        for (String arg : args) {
-            if (arg.startsWith("--cache=")) {
-                useCache = arg.split("=")[1].equals("1");
-            } else if (arg.startsWith("--degree=")) {
-                degree = Integer.parseInt(arg.split("=")[1]);
-            } else if (arg.startsWith("--sshFile=")) {
-                sshFileName = arg.split("=")[1];
-            } else if (arg.startsWith("--type=")) {
-                treeType = arg.split("=")[1];
-            } else if (arg.startsWith("--cacheSize=")) {
-                cacheSize = Integer.parseInt(arg.split("=")[1]);
-            } else if (arg.startsWith("--debug=")) {
-                debugLevel = Integer.parseInt(arg.split("=")[1]);
-            } else if (arg.startsWith("--db=")) {
-                outputToDatabase = arg.split("=")[1].equals("1");
-            } else {
-                System.err.println("Invalid argument: " + arg);
-                printUsageAndExit();
-            }
-        }
-
-        // Validate required parameters
-        if (sshFileName == null || treeType == null) {
-            System.err.println("Missing required arguments: --sshFile and --type must be specified.");
-            printUsageAndExit();
-        }
 
         // At this point, we have all parameters needed
         // Generate BTree file name
@@ -85,23 +68,37 @@ public class SSHCreateBTree {
 
         try {
             // Create a BTree with the specified degree and file
-            BTree btree = new BTree(degree, btreeFileName);
+            if(useCache) {
+                SSHLogTree = new BTree(degree, btreeFileName, cacheSize);
+            } else {
+                SSHLogTree = new BTree(degree,btreeFileName);
+            }
 
             // Process the SSH log file and insert entries into the BTree
-            processSSHLogFile(btree, sshFileName);
+            
+            processSSHLogFile(sshFileName);
+
+
+            // Close the BTree to ensure all data is written to the file
+            SSHLogTree.close();
+
+            System.out.println("BTree created successfully.");
+            System.out.println("BTree file: " + btreeFileName);
+
+
 
             // If debug level is 1, output dump file
             if (debugLevel == 1) {
                 String dumpFileName = "dump-" + treeType + ".0.txt"; // Use 0 in the filename
                 PrintWriter dumpWriter = new PrintWriter(new FileWriter(dumpFileName));
-                btree.dumpToFile(dumpWriter);
+                SSHLogTree.dumpToFile(dumpWriter);
                 dumpWriter.close();
                 System.out.println("Dump file created: " + dumpFileName);
             }
 
             // If output to database is specified
             if (outputToDatabase) {
-                insertIntoDatabase(btree, treeType, degree);
+                insertIntoDatabase(SSHLogTree, treeType, degree);
                 System.out.println("Data inserted into SSHLogDB.db successfully.");
             }
 
@@ -129,7 +126,6 @@ public class SSHCreateBTree {
 
      /**
      * Processes the SSH log file and inserts entries into the BTree.
-     *
      * @param btree     The BTree to insert entries into
      * @param inputFile The SSH log file to process
      * @throws IOException If an I/O error occurs
@@ -158,35 +154,6 @@ public class SSHCreateBTree {
         }
     }
 
-    private static String parseSSHLogLine(String line) {
-
-        if (line == null || line.trim().isEmpty()) {
-            return null;
-        }
-
-        Matcher matcher = LOG_PATTERN.matcher(line);
-        if (matcher.matches()) {
-            String date = matcher.group(1);
-            String time = matcher.group(2);
-            String type = matcher.group(3);
-            String user = matcher.group(4);
-            String ip = matcher.group(5);
-
-            switch (type) {
-                case "Accepted":
-                case "Failed":
-                case "Invalid":
-                    return type + "-" + user + "-" + ip;
-                case "reverse":
-                case "Address":
-                    return type + "-" + ip;
-                default:
-                    return null;
-            }
-        }
-
-        return null;
-    }
 
     private static void insertIntoDatabase(BTree btree, String treeType, int degree) throws SQLException, IOException {
         String dbName = "SSHLogDB.db";
@@ -216,9 +183,17 @@ public class SSHCreateBTree {
     /**
      * Prints usage message and exits.
      */
-    private static void printUsageAndExit() {
-        System.err.println(
-                "Usage: java SSHCreateBTree --cache=<0/1> --degree=<degree> --sshFile=<SSH log file> --type=<treeType> --cacheSize=<size> --debug=<0/1> [--db=<0/1>]");
+
+    private static void printUsageAndExit(String errorMessage) {
+        System.err.println("Error: " + errorMessage);
+        System.err.println("Usage: java -jar build/libs/SSHCreateBTree --cache=<0/1> --degree=<btree-degree>");
+        System.err.println("\t--sshFile=<ssh-File> --type=<tree-type> [--cache-size=<n>]");
+        System.err.println("\t--database=<yes/no> [--debug=<0|1>]");
+        System.err.println("If cache is set to 1, cache-size needs to be set to a value between 100-10000(inclusive)");
+        System.err.println("Available tree-types: accepted-ip, accepted-time, invalid-ip, invalid-time, failed-ip,");
+        System.err.println("\tfailed-time, reverseaddress-ip, reverseaddress-time, user-ip");
+        System.err.println("Debug level 0 - Diagnostic, help, and status messages are printed to standard error stream.");
+        System.err.println("Debug level 2 - Writes dump files");
         System.exit(1);
     }
 }
