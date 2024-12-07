@@ -670,10 +670,8 @@ public class BTree implements BTreeInterface {
 
     // Close resources when done
     public void close() throws IOException {
-        if (fileChannel != null) {
-            fileChannel.close();
-        }
         if (randomAccessFile != null) {
+            randomAccessFile.getFD().sync();
             randomAccessFile.close();
         }
     }
