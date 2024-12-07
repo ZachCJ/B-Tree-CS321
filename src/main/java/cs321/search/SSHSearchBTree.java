@@ -34,7 +34,11 @@ public class SSHSearchBTree {
 		int debugLevel = processedArgs.getDebugLevel();
 		try {
 			// Open the BTree from the file
-			SSHBTree = new BTree(bTreeFile);
+			if(useCache) {
+				SSHBTree = new BTree(degree, bTreeFile, cacheSize);
+			} else {
+				SSHBTree = new BTree(degree, bTreeFile);
+			}
 
 			queries = new ArrayList<TreeObject>(topFrequency);
 
