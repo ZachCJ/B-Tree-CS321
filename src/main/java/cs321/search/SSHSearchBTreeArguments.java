@@ -14,7 +14,7 @@ public class SSHSearchBTreeArguments
     private final int debugLevel;
 
     final static private String numberPattern = "\\d+";
-    final static private String wordPattern = "<\\p{ASCII}+>";
+    final static private String wordPattern = "=\\p{ASCII}+";
 
     /**
      * Builds a new SSHCreateBTreeArguments with the specified
@@ -144,11 +144,11 @@ public class SSHSearchBTreeArguments
 
         int i = 0;
         String arg = args[i];
-        if (arg.equals("--cache=<1>")) {
+        if (arg.equals("--cache=1")) {
             useCache = true;
             i++;
             arg = args[i];
-        } else if (arg.equals("--cache=<0>")) {
+        } else if (arg.equals("--cache=0")) {
             useCache = false;
             i++;
             arg = args[i];
@@ -178,7 +178,7 @@ public class SSHSearchBTreeArguments
                 java.util.regex.Matcher matcher = pattern.matcher(arg); 
                 matcher.find();
                 BTreeFileName = matcher.group();
-                BTreeFileName = BTreeFileName.substring(1, BTreeFileName.length() - 1); //Trunicate "<>"
+                BTreeFileName = BTreeFileName.substring(1, BTreeFileName.length()); //Trunicate "="
                 i++;
                 arg = args[i];
             } catch (Exception e) {
@@ -193,7 +193,7 @@ public class SSHSearchBTreeArguments
                 java.util.regex.Matcher matcher = pattern.matcher(arg); 
                 matcher.find();
                 queryFileName = matcher.group();
-                queryFileName = queryFileName.substring(1, queryFileName.length() - 1);
+                queryFileName = queryFileName.substring(1, queryFileName.length());
                 i++;
                 if(i != args.length){
                     arg = args[i];
