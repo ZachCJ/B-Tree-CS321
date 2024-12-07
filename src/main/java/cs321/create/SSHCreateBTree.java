@@ -19,7 +19,6 @@ import java.util.regex.Matcher;
 import cs321.btree.BTree;
 import cs321.btree.TreeObject;
 import cs321.common.ParseArgumentException;
-import cs321.common.SSHParseKeys;
 
 /**
  * The driver class for building a BTree representation of an SSH Log file.
@@ -28,81 +27,49 @@ public class SSHCreateBTree {
     private static final String LOG_REGEX = "^(\\d{2}/\\d{2}) (\\d{2}:\\d{2}:\\d{2}) (Accepted|Failed|Invalid|reverse|Address) (\\S+) (\\d+\\.\\d+\\.\\d+\\.\\d+)";
     private static final Pattern LOG_PATTERN = Pattern.compile(LOG_REGEX);
 
-    private static BTree SSHLogTree;
-
-    /**
-     * Main driver of the program.
-     *
-     * @param args Command-line arguments
-     */
     public static void main(String[] args) {
-        boolean useCache;
-        int cacheSize;
-        int degree;
-        String sshFileName;
-        String treeType;
-        int debugLevel = 0;
-        boolean outputToDatabase;
         try {
             SSHCreateBTreeArguments parsedArgs = SSHCreateBTreeArguments.parseArguments(args);
 
-            // Extract arguments
-            useCache = parsedArgs.isUseCache();
-            cacheSize = parsedArgs.getCacheSize();
-            degree = parsedArgs.getDegree();
-            sshFileName = parsedArgs.getSSHFileName();
-            treeType = parsedArgs.getTreeType();
-            debugLevel = parsedArgs.getDebugLevel();
-            outputToDatabase = parsedArgs.isOutputToDatabase();
+            boolean useCache = parsedArgs.isUseCache();
+            int degree = parsedArgs.getDegree();
+            String sshFileName = parsedArgs.getSSHFileName();
+            String baseName = new File(sshFileName).getName();
+            String treeType = parsedArgs.getTreeType();
+            String btreeFileName = baseName + ".ssh.btree." + treeType + ".0";
+            int cacheSize = parsedArgs.getCacheSize();
+            int debugLevel = parsedArgs.getDebugLevel();
+            boolean outputToDatabase = parsedArgs.isOutputToDatabase();
 
-            SSHParseKeys.setTreeType(treeType);
 
             // Calculate the optimum degree if it is 0
             if (degree == 0) {
                 degree = calculateOptimumDegree();
             }
 
-        // At this point, we have all parameters needed
-        // Generate BTree file name
-        String btreeFileName = sshFileName + ".ssh.btree." + treeType + "." + degree;
-
             // Create a BTree with the specified degree and file
-            if(useCache) {
-                SSHLogTree = new BTree(degree, btreeFileName, cacheSize);
-            } else {
-                SSHLogTree = new BTree(degree,btreeFileName);
-            }
+            BTree btree = new BTree(degree, btreeFileName);
 
-            // Process the SSH log file and insert entries into the BTree
-            
-            processSSHLogFile(SSHLogTree, sshFileName);
-
-
-            // Close the BTree to ensure all data is written to the file
-            SSHLogTree.close();
-
-            System.out.println("BTree created successfully.");
-            System.out.println("BTree file: " + btreeFileName);
-
-
+             // Process the SSH log file and insert entries into the BTree
+            processSSHLogFile(btree, sshFileName);
 
             // If debug level is 1, output dump file
             if (debugLevel == 1) {
                 String dumpFileName = "dump-" + treeType + ".0.txt"; // Use 0 in the filename
                 PrintWriter dumpWriter = new PrintWriter(new FileWriter(dumpFileName));
-                SSHLogTree.dumpToFile(dumpWriter);
+                btree.dumpToFile(dumpWriter);
                 dumpWriter.close();
                 System.out.println("Dump file created: " + dumpFileName);
             }
 
             // If output to database is specified
             if (outputToDatabase) {
-                insertIntoDatabase(SSHLogTree, treeType, degree);
+                insertIntoDatabase(btree, treeType, degree);
                 System.out.println("Data inserted into SSHLogDB.db successfully.");
             }
 
             // Close the BTree to ensure all data is written to the file
-            SSHLogTree.close();
+            btree.close();
             System.out.println("BTree created successfully.");
             System.out.println("BTree file: " + btreeFileName);
         } catch (ParseArgumentException e) {
@@ -123,13 +90,7 @@ public class SSHCreateBTree {
         return diskBlockSize / nodeSize;
     }
 
-     /**
-     * Processes the SSH log file and inserts entries into the BTree.
-     * @param btree     The BTree to insert entries into
-     * @param inputFile The SSH log file to process
-     * @throws IOException If an I/O error occurs
-     */
-      private static void processSSHLogFile(BTree btree, String inputFile) throws IOException {
+    private static void processSSHLogFile(BTree btree, String inputFile) throws IOException {
         System.out.println("Opening file: " + inputFile);
 
         // Use try-with-resources to ensure the file is closed properly
@@ -153,6 +114,34 @@ public class SSHCreateBTree {
         }
     }
 
+    private static String parseSSHLogLine(String line) {
+        if (line == null || line.trim().isEmpty()) {
+            return null;
+        }
+
+        Matcher matcher = LOG_PATTERN.matcher(line);
+        if (matcher.matches()) {
+            String date = matcher.group(1);
+            String time = matcher.group(2);
+            String type = matcher.group(3);
+            String user = matcher.group(4);
+            String ip = matcher.group(5);
+
+            switch (type) {
+                case "Accepted":
+                case "Failed":
+                case "Invalid":
+                    return type + "-" + user + "-" + ip;
+                case "reverse":
+                case "Address":
+                    return type + "-" + ip;
+                default:
+                    return null;
+            }
+        }
+
+        return null;
+    }
 
     private static void insertIntoDatabase(BTree btree, String treeType, int degree) throws SQLException, IOException {
         String dbName = "SSHLogDB.db";
@@ -177,22 +166,5 @@ public class SSHCreateBTree {
                 }
             }
         }
-    }
-
-    /**
-     * Prints usage message and exits.
-     */
-
-    private static void printUsageAndExit(String errorMessage) {
-        System.err.println("Error: " + errorMessage);
-        System.err.println("Usage: java -jar build/libs/SSHCreateBTree --cache=<0/1> --degree=<btree-degree>");
-        System.err.println("\t--sshFile=<ssh-File> --type=<tree-type> [--cache-size=<n>]");
-        System.err.println("\t--database=<yes/no> [--debug=<0|1>]");
-        System.err.println("If cache is set to 1, cache-size needs to be set to a value between 100-10000(inclusive)");
-        System.err.println("Available tree-types: accepted-ip, accepted-time, invalid-ip, invalid-time, failed-ip,");
-        System.err.println("\tfailed-time, reverseaddress-ip, reverseaddress-time, user-ip");
-        System.err.println("Debug level 0 - Diagnostic, help, and status messages are printed to standard error stream.");
-        System.err.println("Debug level 2 - Writes dump files");
-        System.exit(1);
     }
 }
