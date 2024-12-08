@@ -1,8 +1,6 @@
 package cs321.search;
 
 import cs321.common.ParseArgumentException;
-import cs321.common.ParseArgumentUtils;
-import cs321.btree.TreeObject;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -10,31 +8,17 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-/**
- * The driver class for searching a Database of a B-Tree.
- */
-public class SSHSearchDatabase
-{
+public class SSHSearchDatabase {
     private static final String DB_URL_PREFIX = "jdbc:sqlite:";
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         try {
             SSHSearchDatabaseArguments parsedArgs = parseArguments(args);
 
-            // Establish a connection to the database
             String dbUrl = DB_URL_PREFIX + parsedArgs.getDbName();
-
             try (Connection connection = DriverManager.getConnection(dbUrl)) {
                 System.out.println("Connected to database: " + parsedArgs.getDbName());
-
-                // Perform the search in the B-Tree database
-                TreeObject result = searchDatabase(connection, parsedArgs.getTableName(), parsedArgs.getKey());
-
-                if (result != null) {
-                    System.out.println("Key found: " + result.getKey());
-                } else {
-                    System.out.println("Key not found.");
-                }
+                searchDatabase(connection, parsedArgs.getTableName(), parsedArgs.getTopFrequency());
             } catch (SQLException e) {
                 System.err.println("Error connecting to the database: " + e.getMessage());
             }
@@ -43,38 +27,63 @@ public class SSHSearchDatabase
         }
     }
 
-    /**
-     * Parses command-line arguments and returns an argument object.
-     */
     private static SSHSearchDatabaseArguments parseArguments(String[] args) throws ParseArgumentException {
-        ParseArgumentUtils argumentParser = new ParseArgumentUtils(args);
-        String dbName = argumentParser.getValue("-d");
-        String tableName = argumentParser.getValue("-t");
-        String key = argumentParser.getValue("-k");
+        String dbName = null, tableName = null, topFrequency = null;
 
-        if (dbName == null || tableName == null || key == null) {
-            throw new ParseArgumentException("Database name, table name, and key are required.");
-        }
-
-        return new SSHSearchDatabaseArguments(dbName, tableName, key);
-    }
-
-    /**
-     * Searches the BTree database for a given key in the specified table.
-     */
-    public static TreeObject searchDatabase(Connection connection, String tableName, String key) throws SQLException {
-        String query = "SELECT * FROM " + tableName + " WHERE key = ?";
-
-        try (PreparedStatement stmt = connection.prepareStatement(query)) {
-            stmt.setString(1, key);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    long frequency = rs.getLong("frequency");
-                    return new TreeObject(key, frequency);
+        for (String arg : args) {
+            String[] parts = arg.split("=", 2);
+            if (parts.length == 2) {
+                switch (parts[0]) {
+                    case "--database":
+                        dbName = parts[1];
+                        break;
+                    case "--type":
+                        tableName = parts[1];
+                        break;
+                    case "--top-frequency":
+                        topFrequency = parts[1];
+                        break;
                 }
             }
         }
 
-        return null; // Key not found
+        if (dbName == null || tableName == null || topFrequency == null) {
+            throw new ParseArgumentException("Database name, table name, and top frequency are required.");
+        }
+        return new SSHSearchDatabaseArguments(dbName, tableName, topFrequency);
+    }
+
+    public static void searchDatabase(Connection connection, String tableName, String topFrequency) throws SQLException {
+        String query = "SELECT key, frequency FROM \"" + tableName + "\" ORDER BY frequency DESC LIMIT ?";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            stmt.setInt(1, Integer.parseInt(topFrequency));
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.isBeforeFirst()) {
+                    System.out.println("No data found for table: " + tableName);
+                    return;
+                }
+                while (rs.next()) {
+                    String key = rs.getString("key");
+                    long frequency = rs.getLong("frequency");
+
+                    // Adjust output formatting based on table name
+                    if (tableName.startsWith("reverseaddress")) {
+                        System.out.printf("reverse-%s %d%n", key, frequency);
+                    } else if (tableName.startsWith("Address")) {
+                        System.out.printf("Address-%s %d%n", key, frequency);
+                    } else if (tableName.startsWith("Accepted")) {
+                        System.out.printf("Accepted-%s %d%n", key, frequency);
+                    } else if (tableName.startsWith("Failed")) {
+                        System.out.printf("Failed-%s %d%n", key, frequency);
+                    } else if (tableName.startsWith("Invalid")) {
+                        System.out.printf("Invalid-%s %d%n", key, frequency);
+                    } else {
+                        System.out.printf("%s %d%n", key, frequency);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error executing query on table \"" + tableName + "\": " + e.getMessage());
+        }
     }
 }

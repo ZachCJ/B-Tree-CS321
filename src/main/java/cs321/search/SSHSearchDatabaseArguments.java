@@ -6,12 +6,12 @@ package cs321.search;
 public class SSHSearchDatabaseArguments {
     private final String dbName;
     private final String tableName;
-    private final String key;
+    private final String topFrequency;
 
-    public SSHSearchDatabaseArguments(String dbName, String tableName, String key) {
+    public SSHSearchDatabaseArguments(String dbName, String tableName, String topFrequency) {
         this.dbName = dbName;
         this.tableName = tableName;
-        this.key = key;
+        this.topFrequency = topFrequency;
     }
 
     public String getDbName() {
@@ -22,7 +22,7 @@ public class SSHSearchDatabaseArguments {
         return tableName;
     }
 
-    public String getKey() {
-        return key;
+    public String getTopFrequency() {
+        return topFrequency;
     }
 }

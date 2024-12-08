@@ -145,7 +145,8 @@ public class SSHCreateBTree {
 
     private static void insertIntoDatabase(BTree btree, String treeType, int degree) throws SQLException, IOException {
         String dbName = "SSHLogDB.db";
-        String tableName = treeType.replace("-", "");
+        // Enclose table name in double quotes
+        String tableName = "\"" + treeType + "\"";
 
         try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbName)) {
             // Create table if it does not exist
