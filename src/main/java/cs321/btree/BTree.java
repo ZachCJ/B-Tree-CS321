@@ -689,20 +689,62 @@ public class BTree implements BTreeInterface {
      */
     @Override
     public void dumpToDatabase(String dbName, String tableName) throws IOException {
+        ensureFileInitialized();
+
+        // Connect to the SQLite database
         try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbName)) {
-            String insertSQL = "INSERT OR REPLACE INTO " + tableName + " (key, count) VALUES (?, ?)";
+            // Create the table if it doesn't exist
+            String createTableSQL = "CREATE TABLE IF NOT EXISTS " + tableName +
+                    " (key TEXT PRIMARY KEY, frequency INTEGER)";
+            try (PreparedStatement stmt = conn.prepareStatement(createTableSQL)) {
+                stmt.execute();
+            }
+
+            // Prepare the insertion or update statement
+            String insertSQL = "INSERT OR REPLACE INTO " + tableName +
+                    " (key, frequency) VALUES (?, ?)";
             try (PreparedStatement pstmt = conn.prepareStatement(insertSQL)) {
                 List<TreeObject> objects = new ArrayList<>();
                 inOrderTraversal(root, objects);
+
                 for (TreeObject obj : objects) {
-                    pstmt.setString(1, obj.getKey());
-                    pstmt.setLong(2, obj.getCount());
-                    pstmt.executeUpdate();
+                    String rawKey = obj.getKey();
+                    long frequency = obj.getCount();
+
+                    // Validate and format the key before inserting into the database
+                    String formattedKey = formatKey(rawKey);
+                    if (formattedKey != null) {
+                        pstmt.setString(1, formattedKey);
+                        pstmt.setLong(2, frequency);
+                        pstmt.executeUpdate();
+                    } else {
+                        System.err.println("Invalid key skipped: " + rawKey);
+                    }
                 }
             }
         } catch (SQLException e) {
             throw new IOException("Error dumping to database", e);
         }
+    }
+
+    /**
+     * Formats a raw key to ensure it is valid and consistent.
+     *
+     * @param rawKey The raw key to format.
+     * @return The formatted key (e.g., "Failed-183.238.178.195") or null if invalid.
+     */
+    private static String formatKey(String rawKey) {
+        if (rawKey == null || rawKey.trim().isEmpty()) {
+            return null;
+        }
+
+        // Match the key format: Type-IP
+        String keyRegex = "(Accepted|Failed|Invalid|reverse)-\\d{1,3}(\\.\\d{1,3}){3}";
+        if (rawKey.matches(keyRegex)) {
+            return rawKey; // Valid key, return as is
+        }
+
+        return null; // Invalid key
     }
 
     // Close resources when done
