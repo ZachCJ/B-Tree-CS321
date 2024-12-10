@@ -1,6 +1,7 @@
 package cs321.btree;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -413,6 +414,7 @@ public class BTreeTest {
 
         TreeObject obj = b.search("H");
 
+
         assertEquals(2, obj.getCount());
 
         assertTrue(validateInserts(b, input));
@@ -455,7 +457,7 @@ public class BTreeTest {
      * @return true if there are no keys in the BTree, or if the keys are indeed in sorted order.
      *
      */
-    @SuppressWarnings("unused")
+	@SuppressWarnings("unused")
     private boolean validateSearchTreeProperty(BTree b) throws IOException {
 
         String[] keys = b.getSortedKeyArray();

@@ -11,10 +11,10 @@ public class SSHCreateBTreeTest {
     @Test
     public void parseCorrectArgumentsWithDatabaseTest() {
         String[] args = new String[]{
-                "--cache=<1>", "--degree=<20>",
-                "--sshFile=<fileNameGbk.gbk>",
-                "--type=<accepted-ip>", "--cache-size=<100>",
-                "--database=<yes>", "--debug=<1>"
+                "--cache=1", "--degree=20",
+                "--sshFile=fileNameGbk.gbk",
+                "--type=accepted-ip", "--cache-size=100",
+                "--database=yes", "--debug=1"
         };
 
         SSHCreateBTreeArguments expectedConfiguration = new SSHCreateBTreeArguments(
@@ -40,10 +40,10 @@ public class SSHCreateBTreeTest {
     @Test
     public void parseDefaultValuesTest() {
         String[] args = new String[]{
-                "--cache=<0>", "--degree=<2>",
-                "--sshFile=<fileNameGbk.gbk>",
-                "--type=<accepted-ip>",
-                "--database=<no>"
+                "--cache=0", "--degree=2",
+                "--sshFile=fileNameGbk.gbk",
+                "--type=accepted-ip",
+                "--database=no"
         };
 
         SSHCreateBTreeArguments expectedConfiguration = new SSHCreateBTreeArguments(
@@ -69,17 +69,17 @@ public class SSHCreateBTreeTest {
     @Test
     public void parseBadOptionTest() {
         String[] args = new String[]{
-                "--cache=<1>", "--degree=<20>",
-                "--sshFile=<fileNameGbk.gbk>",
-                "--type=<accepted-ip>",
-                "--database=<no>", "--debug=<1>"
+                "--cache=1", "--degree=20",
+                "--sshFile=fileNameGbk.gbk",
+                "--type=accepted-ip",
+                "--database=no", "--debug=1"
         };
 
         try {
             SSHCreateBTreeArguments.parseArguments(args);
             fail("Expected ParseArgumentException due to unknown option.");
         } catch (ParseArgumentException e) {
-            assertEquals("Cache size value not provided", e.getMessage());
+            assertEquals("Cache size value not provided.", e.getMessage());
         }
     }
 }
