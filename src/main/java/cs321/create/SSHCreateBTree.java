@@ -19,6 +19,7 @@ import java.util.regex.Matcher;
 import cs321.btree.BTree;
 import cs321.btree.TreeObject;
 import cs321.common.ParseArgumentException;
+import cs321.common.SSHParseKeys;
 
 /**
  * The driver class for building a BTree representation of an SSH Log file.
@@ -41,6 +42,8 @@ public class SSHCreateBTree {
             int debugLevel = parsedArgs.getDebugLevel();
             boolean outputToDatabase = parsedArgs.isOutputToDatabase();
 
+            // Set the SSHParseKeys tree type based on treeType argument
+            SSHParseKeys.setTreeType(treeType);
 
             // Calculate the optimum degree if it is 0
             if (degree == 0) {
@@ -50,7 +53,7 @@ public class SSHCreateBTree {
             // Create a BTree with the specified degree and file
             BTree btree = new BTree(degree, btreeFileName);
 
-             // Process the SSH log file and insert entries into the BTree
+            // Process the SSH log file and insert entries into the BTree
             processSSHLogFile(btree, sshFileName);
 
             // If debug level is 1, output dump file
@@ -93,23 +96,23 @@ public class SSHCreateBTree {
     private static void processSSHLogFile(BTree btree, String inputFile) throws IOException {
         System.out.println("Opening file: " + inputFile);
 
-        // Use try-with-resources to ensure the file is closed properly
         try (BufferedReader reader = new BufferedReader(new FileReader(inputFile))) {
             String line;
             int lineCount = 0, insertCount = 0;
 
             while ((line = reader.readLine()) != null) {
                 lineCount++;
-                String key = SSHFileReader.parseLine(line);
+                // Parse the log line using SSHParseKeys
+                String key = SSHParseKeys.parseSSHLogLine(line);
                 if (key != null) {
-                    btree.insert(new TreeObject(key));
+                    btree.insert(new TreeObject(key)); // Add parsed key to the BTree
                     insertCount++;
                 }
             }
+
             System.out.println("Processed " + lineCount + " lines, inserted " + insertCount + " keys.");
         } catch (IOException e) {
             System.err.println("Error reading SSH log file: " + inputFile);
-            e.printStackTrace();
             throw e;
         }
     }
@@ -145,7 +148,6 @@ public class SSHCreateBTree {
 
     private static void insertIntoDatabase(BTree btree, String treeType, int degree) throws SQLException, IOException {
         String dbName = "SSHLogDB.db";
-        // Enclose table name in double quotes
         String tableName = "\"" + treeType + "\"";
 
         try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbName)) {
@@ -155,17 +157,58 @@ public class SSHCreateBTree {
                 stmt.execute(createTableSQL);
             }
 
-            // Insert data into the table
+            // Insert or update keys and frequencies
             String insertSQL = "INSERT OR REPLACE INTO " + tableName + " (key, frequency) VALUES (?, ?)";
             try (PreparedStatement pstmt = conn.prepareStatement(insertSQL)) {
                 List<TreeObject> objects = new ArrayList<>();
                 btree.inOrderTraversal(btree.getRoot(), objects);
+
                 for (TreeObject obj : objects) {
-                    pstmt.setString(1, obj.getKey());
-                    pstmt.setLong(2, obj.getCount());
-                    pstmt.executeUpdate();
+                    String key = obj.getKey(); // Raw key from BTree
+                    if (key != null) {
+                        pstmt.setString(1, key); // Insert the parsed key
+                        pstmt.setLong(2, obj.getCount()); // Insert the frequency
+                        pstmt.executeUpdate();
+                    }
                 }
             }
         }
+    }
+
+    /**
+     * Formats the raw key based on the tree type and log line conventions.
+     *
+     * @param rawKey   The raw key from the BTree.
+     * @param treeType The type of the table being processed.
+     * @return A properly formatted key (just the IP or specific format), or null if the key is invalid.
+     */
+    private static String formatKey(String rawKey, String treeType) {
+        if (rawKey == null || rawKey.trim().isEmpty()) {
+            return null;
+        }
+
+        // Match the key format against expected log patterns
+        Matcher matcher = LOG_PATTERN.matcher(rawKey);
+        if (matcher.matches()) {
+            String type = matcher.group(3);
+            String ip = matcher.group(5);
+
+            // Extract only the IP address for database entries
+            switch (type) {
+                case "Accepted":
+                    return "Accepted-" + ip; // Expected: Accepted-IP
+                case "Failed":
+                    return "Failed-" + ip; // Expected: Failed-IP
+                case "Invalid":
+                    return "Invalid-" + ip; // Expected: Invalid-IP
+                case "reverse":
+                    return "reverse-" + ip; // Expected: reverse-IP
+                case "Address":
+                    return "Address-" + ip; // Expected: Address-IP
+                default:
+                    return null;
+            }
+        }
+        return null;
     }
 }

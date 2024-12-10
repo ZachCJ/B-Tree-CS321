@@ -54,7 +54,12 @@ public class SSHSearchDatabase {
     }
 
     public static void searchDatabase(Connection connection, String tableName, String topFrequency) throws SQLException {
-        String query = "SELECT key, frequency FROM \"" + tableName + "\" ORDER BY frequency DESC LIMIT ?";
+        String sanitizedTableName = tableName.replace("-", "-");
+        if (tableName.equalsIgnoreCase("accepted-ip")) tableName = "AcceptedIPs";
+        if (tableName.equalsIgnoreCase("accepted-time")) tableName = "AcceptedTimes";
+        if (tableName.equalsIgnoreCase("invalid-ip")) tableName = "InvalidIPs";
+        if (tableName.equalsIgnoreCase("failed-ip")) tableName =  "FailedIPs";
+        String query = "SELECT key, frequency FROM \"" + sanitizedTableName + "\" ORDER BY frequency DESC LIMIT ?";
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
             stmt.setInt(1, Integer.parseInt(topFrequency));
             try (ResultSet rs = stmt.executeQuery()) {
@@ -78,12 +83,13 @@ public class SSHSearchDatabase {
                     } else if (tableName.startsWith("Invalid")) {
                         System.out.printf("Invalid-%s %d%n", key, frequency);
                     } else {
+                        System.out.println("Unknown table name: " + tableName);
                         System.out.printf("%s %d%n", key, frequency);
                     }
                 }
             }
         } catch (SQLException e) {
-            System.err.println("Error executing query on table \"" + tableName + "\": " + e.getMessage());
+            System.err.println("Error executing query on table \"" + sanitizedTableName + "\": " + e.getMessage());
         }
     }
 }

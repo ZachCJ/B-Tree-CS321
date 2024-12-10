@@ -3,7 +3,7 @@
 
 | Last Name | First Name | GitHub User Name |
 |-----------|------------|------------------|
-| TBD       | TBD        | TBD              |
+| Wells     | Caleb      | caleb-wells      |
 | TBD       | TBD        | TBD              |
 | TBD       | TBD        | TBD              |
 
@@ -22,7 +22,16 @@ Brief reflection on your experience with running your code on AWS.
 
 Provide a reflection by each of the team member (in a separate subsection)
 
-## Reflection (Team member name: )
+## Reflection (Team member name: Caleb Wells)
+
+I thought this project was a valuable learning experience that helped to deepen my understanding of
+data structures and database integration. Implementing the BTree and parsing SSH logs highlighted
+the importance of precise data handling and validation. Encountering challenges like managing invalid 
+keys pushed me to think critically and refine my approach. I was proud of how the system efficiently 
+processed large datasets, demonstrating the practical applications of these concepts. This project not 
+only improved my technical skills but also gave me greater confidence in addressing complex problems. 
+It was a rewarding experience that will definitely benefit future endeavors.
+
 ## Reflection (Team member name: )
 ## Reflection (Team member name: )
 

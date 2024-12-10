@@ -10,7 +10,8 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 import java.io.File;
 
-import org.junit.After;
+import org.junit.Before;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -25,7 +26,7 @@ public class SSHSearchBTreeTest {
 
     private static String testFilename = "testfile";
 
-    @After
+    @Before
     public void cleanupTests() {
         deleteTestFile(testFilename);
     }
@@ -89,11 +90,11 @@ public class SSHSearchBTreeTest {
     @Test
     public void parseCorrectArgumentsTest() {
         String[] args = new String[]{
-                "--cache=<1>", "--degree=<20>",
-                "--btree-file=<fileNameGbk.gbk>",
-                "--query-file=<fileNameGbk.gbk>",
-                "--top-frequency=<10>", "--cache-size=<100>",
-                "--debug=<1>"
+                "--cache=1", "--degree=20",
+                "--btree-file=fileNameGbk.gbk",
+                "--query-file=fileNameGbk.gbk",
+                "--top-frequency=10", "--cache-size=100",
+                "--debug=1"
         };
 
         SSHSearchBTreeArguments expectedConfiguration = new SSHSearchBTreeArguments(
@@ -117,9 +118,9 @@ public class SSHSearchBTreeTest {
     @Test
     public void parseDefaultValuesTest() {
         String[] args = new String[]{
-                "--cache=<0>", "--degree=<2>",
-                "--btree-file=<fileNameGbk.gbk>",
-                "--query-file=<fileNameGbk.gbk>"
+                "--cache=0", "--degree=2",
+                "--btree-file=fileNameGbk.gbk",
+                "--query-file=fileNameGbk.gbk"
         };
 
         SSHSearchBTreeArguments expectedConfiguration = new SSHSearchBTreeArguments(
@@ -143,11 +144,11 @@ public class SSHSearchBTreeTest {
     @Test
     public void parseBadOptionTest() {
         String[] args = new String[]{
-                "--cache=<1>", "--degree=<20>",
-                "--btree-file=<fileNameGbk.gbk>",
-                "--query-file=<fileNameGbk.gbk>",
-                "--top-frequency=<12>", "--cache-size=<100>",
-                "--debug=<1>"
+                "--cache=1", "--degree=20",
+                "--btree-file=fileNameGbk.gbk",
+                "--query-file=fileNameGbk.gbk",
+                "--top-frequency=12", "--cache-size=100",
+                "--debug=1"
         };
 
         try {
