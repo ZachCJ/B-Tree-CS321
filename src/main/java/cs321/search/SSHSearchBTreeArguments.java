@@ -161,6 +161,9 @@ public class SSHSearchBTreeArguments
                 java.util.regex.Matcher matcher = pattern.matcher(arg); 
                 matcher.find();
                 degree = Integer.parseInt(matcher.group());
+                if(degree == 0) { //Default case
+                    degree = calculateOptimumDegree();
+                }
                 if (degree < 2) {
                    throw new ParseArgumentException("Degree must be at least 2.");
                 }
@@ -199,7 +202,7 @@ public class SSHSearchBTreeArguments
                     arg = args[i];
                 }
             } catch (Exception e) {
-                throw new ParseArgumentException("Could not identify sshFile");
+                throw new ParseArgumentException("Could not identify query file");
             }                
         } else {
             throw new ParseArgumentException("query file not specified");
@@ -260,5 +263,11 @@ public class SSHSearchBTreeArguments
 
         // Create and return the arguments object
         return new SSHSearchBTreeArguments(useCache, degree, BTreeFileName, queryFileName, topFrequency, cacheSize, debugLevel);
+    }
+
+    private static int calculateOptimumDegree() {
+        int diskBlockSize = 4096;
+        int nodeSize = 128;
+        return diskBlockSize / nodeSize;
     }
 }

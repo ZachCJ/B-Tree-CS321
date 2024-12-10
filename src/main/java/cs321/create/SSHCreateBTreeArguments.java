@@ -81,6 +81,15 @@ public class SSHCreateBTreeArguments {
             throw new ParseArgumentException("No arguments provided.");
         }
 
+        if(args[0].contains("-jar")) {
+            System.err.println("1\n");
+        }
+
+        if(args[0].contains("build/libs/SSHSearchDatabase.jar")) {
+            System.err.println("2\n");
+        }
+
+
         int i = 0;
         String arg = args[i];
         if (arg.contains("--cache=1")) {
@@ -100,8 +109,11 @@ public class SSHCreateBTreeArguments {
                 java.util.regex.Matcher matcher = pattern.matcher(arg); //pulls the number
                 matcher.find();
                 degree = Integer.parseInt(matcher.group());
+                if(degree == 0) { //Default case
+                    degree = calculateOptimumDegree();
+                }
                 if (degree < 2) {
-                   throw new ParseArgumentException("Degree must be at least 2.");
+                   throw new ParseArgumentException("SSHCreateBTree: Degree must be at least 2.");
                 }
             } catch (NumberFormatException e) {
                 throw new ParseArgumentException("Invalid degree value.");
@@ -191,5 +203,11 @@ public class SSHCreateBTreeArguments {
         }
 
         return new SSHCreateBTreeArguments(useCache, degree, SSHFileName, treeType, cacheSize, debugLevel, outputToDatabase);
+    }
+
+    private static int calculateOptimumDegree() {
+        int diskBlockSize = 4096;
+        int nodeSize = 128;
+        return diskBlockSize / nodeSize;
     }
 }
