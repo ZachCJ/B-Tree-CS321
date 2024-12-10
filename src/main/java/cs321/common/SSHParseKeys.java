@@ -254,6 +254,9 @@ public class SSHParseKeys {
 
         // Return the first valid IP found
         if (matcher.find()) {
+            if(matcher.groupCount() == 2) {
+                return matcher.group(1);
+            }
             return matcher.group();
         }
         return null;
@@ -263,14 +266,14 @@ public class SSHParseKeys {
      * Parses a line from the SSH log file to extract a time.
      *
      * @param line The line to parse
-     * @return The extracted time in HH:MM:SS format, or null if no valid time is found
+     * @return The extracted time in HH:MM format, or null if no valid time is found
      */
     private static String parseSSHLogLineTime(String line) {
         if (line == null || line.isEmpty()) {
             return null;
         }
 
-        // Regex for a valid time in HH:MM:SS format
+        // Regex for a valid time in HH:MM format
         String timeRegex = "\\b\\d{2}:\\d{2}\\b";
         java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(timeRegex);
         java.util.regex.Matcher matcher = pattern.matcher(line);
@@ -294,10 +297,19 @@ public class SSHParseKeys {
         }
 
         // Split the line into parts
-        String[] parts = line.split(" ");
+        String[] parts = line.split("\\s");
 
         // Check if the line contains enough parts to include a username
-        return  parts[3];
+        if(parts.length == 5 ) {
+            String ipRegex = "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b";
+            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(ipRegex);
+            java.util.regex.Matcher matcher = pattern.matcher(line);
+            matcher.find();
+            if(!parts[3].equals(matcher.group()) && parts[3].length() < 16 && !parts[3].contains(".") && !parts[3].equals("no-data")){
+                return parts[3];
+            }
+        }
+        return null;
         //return null;
     }
 }

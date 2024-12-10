@@ -81,15 +81,6 @@ public class SSHCreateBTreeArguments {
             throw new ParseArgumentException("No arguments provided.");
         }
 
-        if(args[0].contains("-jar")) {
-            System.err.println("1\n");
-        }
-
-        if(args[0].contains("build/libs/SSHSearchDatabase.jar")) {
-            System.err.println("2\n");
-        }
-
-
         int i = 0;
         String arg = args[i];
         if (arg.contains("--cache=1")) {

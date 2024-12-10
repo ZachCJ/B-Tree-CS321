@@ -128,6 +128,7 @@ public class BTree implements BTreeInterface {
         root.setNumKeys(0);
         this.height = 0;
         this.cacheSize = cacheSize;
+        cache = new Cache<String, TreeObject>(cacheSize);
         try {
             ensureFileInitialized();
         } catch (IOException e) {

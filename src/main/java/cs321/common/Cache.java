@@ -18,7 +18,7 @@ public class Cache<K, V extends KeyInterface<K>> implements CacheInterface<K, V>
      * This is the constructor to create a new cache. 
      * @param size sets the size limit of the cache
      */
-    Cache(int size){
+    public Cache(int size){
         limit = size;
         cache = new LinkedList<>();
         references = 0;
