@@ -71,10 +71,16 @@ public class SSHParseKeys {
                 if ("reverse".equals(logType) && ip != null) {
                     key = "reverse-" + ip;
                 }
+                if("Address".equals(logType) && time != null) {
+                    key = "Address-" + ip;
+                }
                 break;
             case REVERSEADDRESS_TIME:
                 if ("reverse".equals(logType) && time != null) {
                     key = "reverse-" + time;
+                }
+                if("Address".equals(logType) && time != null) {
+                    key = "Address-" + time;
                 }
                 break;
             case USER_IP:
@@ -86,7 +92,9 @@ public class SSHParseKeys {
             default:
                 return null; // No matching key type
         }
-
+        if(key != null && key.length() >= 32) {
+            return key.substring(0, 32);
+        }
         return key;
     }
 
@@ -125,6 +133,8 @@ public class SSHParseKeys {
             return "Invalid";
         } else if (line.contains("reverse")) {
             return "reverse";
+        } else if (line.contains("Address")) {
+            return "Address";
         }
         return null;
     }
@@ -215,7 +225,7 @@ public class SSHParseKeys {
             } else if (time != null) {
                 return "invalid-time";
             }
-        } else if ("reverse".equals(logType)) {
+        } else if ("reverse".equals(logType) || "Address".equals(logType)) {
             if (ip != null) {
                 return "reverseaddress-ip";
             } else if (time != null) {
@@ -244,6 +254,9 @@ public class SSHParseKeys {
 
         // Return the first valid IP found
         if (matcher.find()) {
+            if(matcher.groupCount() == 2) {
+                return matcher.group(1);
+            }
             return matcher.group();
         }
         return null;
@@ -253,15 +266,15 @@ public class SSHParseKeys {
      * Parses a line from the SSH log file to extract a time.
      *
      * @param line The line to parse
-     * @return The extracted time in HH:MM:SS format, or null if no valid time is found
+     * @return The extracted time in HH:MM format, or null if no valid time is found
      */
     private static String parseSSHLogLineTime(String line) {
         if (line == null || line.isEmpty()) {
             return null;
         }
 
-        // Regex for a valid time in HH:MM:SS format
-        String timeRegex = "\\b\\d{2}:\\d{2}:\\d{2}\\b";
+        // Regex for a valid time in HH:MM format
+        String timeRegex = "\\b\\d{2}:\\d{2}\\b";
         java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(timeRegex);
         java.util.regex.Matcher matcher = pattern.matcher(line);
 
@@ -284,19 +297,19 @@ public class SSHParseKeys {
         }
 
         // Split the line into parts
-        String[] parts = line.split("\\s+");
+        String[] parts = line.split("\\s");
 
         // Check if the line contains enough parts to include a username
-        if (parts.length >= 4) {
-            String potentialUser = parts[3];
-
-            // Ensure the potential user is not an IP address
+        if(parts.length == 5 ) {
             String ipRegex = "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b";
-            if (!java.util.regex.Pattern.matches(ipRegex, potentialUser)) {
-                return potentialUser;
+            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(ipRegex);
+            java.util.regex.Matcher matcher = pattern.matcher(line);
+            matcher.find();
+            if(!parts[3].equals(matcher.group()) && parts[3].length() < 16 && !parts[3].contains(".") && !parts[3].equals("no-data")){
+                return parts[3];
             }
         }
-
         return null;
+        //return null;
     }
 }

@@ -23,10 +23,13 @@
 7. Add SSHSearchBTree commit a66efd0ef4f57a6cc8d3e1e8e7e98cac957d3fb8 `calebwells`
 8. Add tests for SSHCreateBTree commit 3a6dae6e6f6081dab1ab20243555182d54c63048 `calebwells`
 9. Write SSHCreateBTree class commit 3a6dae6e6f6081dab1ab20243555182d54c63048 `calebwells`
-10. Correct errors in BTree so it passes 15/16 tests commit 193eea804c9b5ca2d18a9bcd27a954ac7b19a5b9 `calebwells`
 
 # Sprint 3 (November 28th, Sunday 2023 - December 4th, Saturday 2023)
-TBD
+1. Adds required updates from professor commit f8e318ae8fc176433ee41c4f1519c460a76dcb3f `calebwells`
+2. Correct errors in BTree so it passes 15/16 tests commit 193eea804c9b5ca2d18a9bcd27a954ac7b19a5b9 `calebwells`
+2. Updates SSHCreateBTree and adds tests for SSHSearchBTree commit cee93f36a72faac068a279d980118d895763d922 `calebwells`
+3. Add SQLite DB support commit d4b25a9134ed4bdc353239e5e1518d7b74693254 `calebwells`
+4. Adds additional tests for SSHCreateBTree commit b5445d4767c9a002ccf7bc44bdc8fd08a2f844d2 `calebwells`
 
 # Sprint 4 (December 5th, Sunday 2023 - December 12th, Sunday 2023)
 TBD
