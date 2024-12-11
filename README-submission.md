@@ -5,7 +5,7 @@ Team 5
 | Last Name | First Name | GitHub User Name |
 |-----------|------------|------------------|
 | Wells     | Caleb      | caleb-wells      |
-| TBD       | TBD        | TBD              |
+| Johnston  | Zach       | ZachCJ           |
 | TBD       | TBD        | TBD              |
 
 # Test Results
@@ -36,7 +36,15 @@ processed large datasets, demonstrating the practical applications of these conc
 only improved my technical skills but also gave me greater confidence in addressing complex problems. 
 It was a rewarding experience that will definitely benefit future endeavors.
 
-## Reflection (Team member name: )
+## Reflection (Team member name: Zachary Johnston)
+
+This project was particularly challenging for me as it pushed the limits of what I know of Java which I
+haven't had in a long time. I felt like I genuinely learned new programming and debugging techniques while
+trying to figure out issues. I think for me this project highlighted the importance of planning out ahead 
+of time because a lot of the time our group spent programming was backtracking onto previously written code 
+cause there was an issue we didn't notice. While the project was at times very frustrating, I feel like I 
+have stronger understanding of Java and the BTree data structure.
+
 ## Reflection (Team member name: )
 
 # Additional Notes
