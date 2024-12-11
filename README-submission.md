@@ -1,4 +1,5 @@
 ### Team Name
+Team 5
 ## Team Members
 
 | Last Name | First Name | GitHub User Name |
@@ -16,7 +17,10 @@ How many of the database query files results matched (using the check-db-search.
 
 
 # AWS Notes
-Brief reflection on your experience with running your code on AWS.
+Overall, it wasn't very difficult getting the project to run in AWS. It primarily required
+getting git, gradle, and java installed correctly. Seeing as it was running in a t2.micro
+instance, it was a bit slow, but I was still able to run the tests and the queries. In the end, 
+I was able to get the project to run in AWS without any major issues, as expected.
 
 # Reflection
 
