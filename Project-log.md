@@ -31,6 +31,12 @@
 3. Add SQLite DB support commit d4b25a9134ed4bdc353239e5e1518d7b74693254 `calebwells`
 4. Adds additional tests for SSHCreateBTree commit b5445d4767c9a002ccf7bc44bdc8fd08a2f844d2 `calebwells`
 5. Adds the screenshots from AWS, and updates the submission readme commit 0930646586587e09630732100b144628374273e6 `calebwells`
+6. Fix SSHCreateBTree commit 5c8412a67ae80adad3fbda90bbe9a9bd05862344 `Zach Johnston`
+7. Fix SSHSearchBTree commit 79553335ef5b689aa83b49006b1976738fd8993e `Zach Johnston`
+8. Cache Utilization commit 79553335ef5b689aa83b49006b1976738fd8993e `Zach Johnston`
+9. Fix the unit tests commit 66575cb321d9620e8692ec10f5bbeddc472ed6d3 `Zach Johnston`
+10. Get the SSHFiles to a semi working state (two key types don't function fully) commit d3a8a3f273052dc1b925a90491fccc30967dd029 `Zach Johnston`
+
 
 # Sprint 4 (December 5th, Sunday 2023 - December 12th, Sunday 2023)
 TBD
