@@ -30,10 +30,7 @@
 2. Updates SSHCreateBTree and adds tests for SSHSearchBTree commit cee93f36a72faac068a279d980118d895763d922 `calebwells`
 3. Add SQLite DB support commit d4b25a9134ed4bdc353239e5e1518d7b74693254 `calebwells`
 4. Adds additional tests for SSHCreateBTree commit b5445d4767c9a002ccf7bc44bdc8fd08a2f844d2 `calebwells`
+5. Adds the screenshots from AWS, and updates the submission readme commit 0930646586587e09630732100b144628374273e6 `calebwells`
 
 # Sprint 4 (December 5th, Sunday 2023 - December 12th, Sunday 2023)
 TBD
-
-
-
-
